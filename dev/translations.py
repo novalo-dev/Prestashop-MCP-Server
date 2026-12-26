@@ -973,6 +973,14 @@ T = {
  "Valeur propre à ce niveau",
  "Valor propio en este nivel",
  "Eigener Wert auf dieser Ebene"),
+"This box covers the look, the icon, the welcome and the questions of the chat. The name has its own.": (
+ "Cette case vaut pour l'apparence, l'icône, l'accueil et les questions du chat. Le nom a la sienne.",
+ "Esta casilla vale para la apariencia, el icono, la bienvenida y las preguntas del chat. El nombre tiene la suya.",
+ "Dieses Kästchen gilt für das Aussehen, das Symbol, die Begrüßung und die Fragen des Chats. Der Name hat sein eigenes."),
+"To write texts of its own here, tick the box of Appearance.": (
+ "Pour écrire ici des textes propres à ce niveau, cochez la case d'Apparence.",
+ "Para escribir aquí textos propios de este nivel, marque la casilla de Apariencia.",
+ "Um hier eigene Texte zu schreiben, setzen Sie das Häkchen bei Aussehen."),
 "inherited from the group": (
  "héritée du groupe",
  "heredado del grupo",

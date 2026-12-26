@@ -279,6 +279,14 @@ jobs:
       - name: Call every tool
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: php module/dev/shop-tests/run.php shop
+      # A second shop beside the first, then both played: a setting kept by one,
+      # its conversations, consents and tokens, its orders, customers and
+      # products, asked for from the other. On one shop, a query that forgot
+      # the shop answers the same as one that did not. The shop it adds is
+      # taken away, so the steps below find the database as it was.
+      - name: Two shops, nothing of one in the other
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: php module/dev/shop-tests/multishop.php shop
       # Every tool that changes the shop, called again for what it leaves
       # behind: its line in the journal, the changes the history kept, and an
       # undo that puts each value back. Then the whole of it once more with

@@ -239,8 +239,8 @@ class SomcpModuleSettings
 
     /**
      * Changes one setting of the page Chatbot through the function that
-     * saves that page, every other value given back as it stands: the same
-     * checks, and nothing else moves.
+     * saves that page, given that setting alone: the same checks, nothing
+     * else moves, and the others go on following the level above.
      *
      * @return string an error for the model, '' when written
      */
@@ -254,20 +254,13 @@ class SomcpModuleSettings
             return SomcpChatbot::saveDesign(['face' => $raw]) ? '' : 'This icon could not be used. Nothing was changed.';
         }
         $settings = SomcpChatbot::settings($idShop);
-        $values = [
-            'on' => $settings['on'],
-            'id_provider' => $settings['id_provider'],
-            'model' => $settings['model'],
-            'name' => $settings['name'],
-            'services' => array_keys(array_filter($settings['services'])),
-            'id_contact' => $settings['id_contact'],
-            'id_cms' => $settings['id_cms'],
-        ];
+        $values = [];
         if (strpos($key, self::CHATBOT_SERVICE_PREFIX) === 0) {
             $service = substr($key, strlen(self::CHATBOT_SERVICE_PREFIX));
+            $services = array_keys(array_filter($settings['services']));
             $values['services'] = $raw === '1'
-                ? array_values(array_unique(array_merge($values['services'], [$service])))
-                : array_values(array_diff($values['services'], [$service]));
+                ? array_values(array_unique(array_merge($services, [$service])))
+                : array_values(array_diff($services, [$service]));
         } else {
             $field = self::chatbotFields()[$key];
             $values[$field] = in_array($field, ['on', 'rewrite'], true) ? $raw === '1' : $raw;
@@ -289,6 +282,12 @@ class SomcpModuleSettings
             // choice of the merchant.
             if (in_array($field, ['model', 'rewrite_model'], true) && $raw !== '' && !isset(self::choices($key, $idShop)[$raw])) {
                 return 'This provider does not list this model: pick one of the choices. Nothing was changed.';
+            }
+        }
+        // A model is kept with its provider, as their one box says.
+        foreach (['model' => 'id_provider', 'rewrite_model' => 'rewrite_provider'] as $model => $provider) {
+            if (isset($values[$model]) && !isset($values[$provider])) {
+                $values[$provider] = $settings[$provider];
             }
         }
         $refused = SomcpChatbot::saveSettings($values);

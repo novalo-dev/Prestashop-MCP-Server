@@ -491,6 +491,34 @@ class SomcpConfig
     }
 
     /**
+     * Reads the boxes "Value of its own here" of a form: a setting whose box
+     * is unticked goes back to the level above, and is not saved.
+     *
+     * @param array<string, array<int, string>> $boxes the settings each box stands for, by the setting that names it
+     * @param array<int, string> $ticked the names of the boxes the form sent ticked
+     *
+     * @return array<int, string> the boxes whose settings are to be saved: all of them where nothing is above
+     */
+    public static function ownBoxes(array $boxes, array $ticked): array
+    {
+        if (!self::inheritableContext()) {
+            return array_keys($boxes);
+        }
+        $own = [];
+        foreach ($boxes as $box => $keys) {
+            if (in_array($box, $ticked, true)) {
+                $own[] = $box;
+                continue;
+            }
+            foreach ($keys as $key) {
+                self::inherit($key);
+            }
+        }
+
+        return $own;
+    }
+
+    /**
      * Writes any default not present yet. Called on install and on upgrade.
      */
     public static function seed(): void

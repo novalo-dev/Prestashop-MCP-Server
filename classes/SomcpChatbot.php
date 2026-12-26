@@ -247,6 +247,43 @@ class SomcpChatbot
         'tokens_month' => 0,
     ];
 
+    /**
+     * The boxes "Value of its own here" of the page, with the settings each
+     * stands for. A model means nothing without its provider, and the look
+     * and the words of the chat are one design: half of it inherited would
+     * not hold together. The groups have a box each, see groupLevel().
+     */
+    public const BOXES = [
+        self::ON => [self::ON],
+        self::PROVIDER => [self::PROVIDER, self::MODEL],
+        self::SERVICES_ON => [self::SERVICES_ON],
+        self::CARD_BUTTONS => [self::CARD_BUTTONS],
+        self::NAME => [self::NAME],
+        self::DESIGN => [self::DESIGN, self::PAGE_TEXTS],
+        self::TOKENS_CONVERSATION => [self::TOKENS_CONVERSATION],
+        self::TOKENS_CUSTOMER => [self::TOKENS_CUSTOMER],
+        self::TOKENS_SHOP => [self::TOKENS_SHOP],
+        self::TOKENS_MONTH => [self::TOKENS_MONTH],
+        self::CONTACT => [self::CONTACT],
+        self::RELAY => [self::RELAY],
+        self::KEEP => [self::KEEP],
+        self::PRIVACY_CMS => [self::PRIVACY_CMS],
+    ];
+
+    /** The same for the window of the instructions. */
+    public const BLOCK_BOXES = [
+        self::IDENTITY => [self::IDENTITY],
+        self::TONE => [self::TONE],
+        self::INSTRUCTIONS => [self::INSTRUCTIONS],
+        self::AVOID => [self::AVOID],
+        self::WORDS => [self::WORDS],
+        self::REWRITE => [self::REWRITE],
+        self::REWRITE_PROVIDER => [self::REWRITE_PROVIDER, self::REWRITE_MODEL],
+    ];
+
+    /** Before the identifier of a group, the name of its box. */
+    public const GROUP_BOX = 'SOMCP_CHATBOT_GROUP_';
+
     /** @var array<string, string> the setting each limit of LIMITS is kept in */
     private const LIMIT_KEYS = [
         'tokens_conversation' => self::TOKENS_CONVERSATION,
@@ -1149,7 +1186,9 @@ class SomcpChatbot
      * Written with no shop given, so at the level the back office edits, as
      * the settings of the built-in assistant are. A value that cannot be used
      * leaves the stored one as it was and is named in the answer, so the page
-     * says which and the others are still saved.
+     * says which and the others are still saved. One not given is not written
+     * at all: written as it stands, it would become a value of its own of the
+     * shop and stop following the level above.
      *
      * @param array<string, mixed> $values on, id_provider, model (one the provider lists, empty to have one picked), name, design (model, colour, side, label, welcome_title,
      *                                     welcome_text, questions one per line, remove_icon), the blocks of BLOCKS, what saveRewrite() takes, services (names on), id_contact, id_cms,
@@ -1164,18 +1203,22 @@ class SomcpChatbot
         $refused = [];
         $idShop = Somcp::currentShopId();
 
-        Configuration::updateValue(self::ON, !empty($values['on']) ? '1' : '0');
+        if (array_key_exists('on', $values)) {
+            Configuration::updateValue(self::ON, !empty($values['on']) ? '1' : '0');
+        }
 
         // 0 is None, a choice of its own: the settings are prepared before a
         // provider exists. Another id the list does not hold keeps the
         // stored one.
-        $idProvider = max(0, (int) ($values['id_provider'] ?? 0));
+        $idProvider = array_key_exists('id_provider', $values) ? max(0, (int) $values['id_provider']) : self::settings($idShop)['id_provider'];
         $offered = array_column(SomcpProvider::offered(), 'models', 'id_provider');
-        if ($idProvider === 0 || isset($offered[$idProvider])) {
-            Configuration::updateValue(self::PROVIDER, (string) $idProvider);
-        } else {
-            $refused[] = 'id_provider';
-            $idProvider = self::settings($idShop)['id_provider'];
+        if (array_key_exists('id_provider', $values)) {
+            if ($idProvider === 0 || isset($offered[$idProvider])) {
+                Configuration::updateValue(self::PROVIDER, (string) $idProvider);
+            } else {
+                $refused[] = 'id_provider';
+                $idProvider = self::settings($idShop)['id_provider'];
+            }
         }
 
         // The model is one the provider kept lists, or none, and one is then
@@ -1190,11 +1233,13 @@ class SomcpChatbot
             Configuration::updateValue(self::MODEL, $model);
         }
 
-        $name = trim((string) ($values['name'] ?? ''));
-        if ($name !== '' && Tools::strlen($name) <= self::NAME_MAX && Validate::isGenericName($name)) {
-            Configuration::updateValue(self::NAME, $name);
-        } else {
-            $refused[] = 'name';
+        if (array_key_exists('name', $values)) {
+            $name = trim((string) $values['name']);
+            if ($name !== '' && Tools::strlen($name) <= self::NAME_MAX && Validate::isGenericName($name)) {
+                Configuration::updateValue(self::NAME, $name);
+            } else {
+                $refused[] = 'name';
+            }
         }
 
         // How the chat looks, when the form sent it.
@@ -1205,12 +1250,13 @@ class SomcpChatbot
         self::saveBlocks($values);
         $refused = array_merge($refused, self::saveRewrite($values));
 
-        $on = array_values(array_intersect(self::SERVICES, array_map('strval', (array) ($values['services'] ?? []))));
-        Configuration::updateValue(self::SERVICES_ON, (string) json_encode($on));
+        if (array_key_exists('services', $values)) {
+            $on = array_values(array_intersect(self::SERVICES, array_map('strval', (array) $values['services'])));
+            Configuration::updateValue(self::SERVICES_ON, (string) json_encode($on));
+        }
 
-        // Left out, the buttons stay as they are: the chat of the back office
-        // changes one setting of the page without sending these. An empty list
-        // is a choice, cards without a button, and is saved as such.
+        // An empty list is a choice, cards without a button, and is saved as
+        // such.
         if (array_key_exists('card_buttons', $values)) {
             Configuration::updateValue(self::CARD_BUTTONS, (string) json_encode(self::knownButtons((array) $values['card_buttons'])));
         }
@@ -1218,11 +1264,11 @@ class SomcpChatbot
         // An id the lists do not offer keeps what was stored: only a forged
         // form sends one, and 0 is always a choice of its own.
         $idContact = max(0, (int) ($values['id_contact'] ?? 0));
-        if ($idContact === 0 || in_array($idContact, array_column(self::contacts($idShop), 'id_contact'), true)) {
+        if (array_key_exists('id_contact', $values) && ($idContact === 0 || in_array($idContact, array_column(self::contacts($idShop), 'id_contact'), true))) {
             Configuration::updateValue(self::CONTACT, (string) $idContact);
         }
         $idCms = max(0, (int) ($values['id_cms'] ?? 0));
-        if ($idCms === 0 || in_array($idCms, array_column(self::cmsPages($idShop), 'id_cms'), true)) {
+        if (array_key_exists('id_cms', $values) && ($idCms === 0 || in_array($idCms, array_column(self::cmsPages($idShop), 'id_cms'), true))) {
             Configuration::updateValue(self::PRIVACY_CMS, (string) $idCms);
         }
 
@@ -2106,8 +2152,13 @@ class SomcpChatbot
      */
     public static function groupRule(int $idShop, int $idGroup): array
     {
-        $stored = json_decode((string) Configuration::get(self::GROUPS, null, null, $idShop), true);
-        $rule = is_array($stored) && is_array($stored[$idGroup] ?? null) ? $stored[$idGroup] : [];
+        $rule = [];
+        foreach (self::groupsByLevel($idShop, Shop::isFeatureActive() ? (int) Shop::getGroupFromShop($idShop) : 0) as $kept) {
+            if (is_array($kept[$idGroup] ?? null)) {
+                $rule = $kept[$idGroup];
+                break;
+            }
+        }
 
         return [
             'on' => ($rule['on'] ?? true) !== false,
@@ -2115,6 +2166,90 @@ class SomcpChatbot
             'many' => ($rule['many'] ?? false) === true,
             'tokens' => isset($rule['tokens']) && is_int($rule['tokens']) && $rule['tokens'] >= 0 ? $rule['tokens'] : null,
         ];
+    }
+
+    /**
+     * What each level keeps of the groups, the closest to the shop first. A
+     * group a level says nothing of is read from the one above it: a shop
+     * that decides for one group goes on following the others.
+     *
+     * @param int $idShop 0 where the level is not a shop
+     * @param int $idShopGroup 0 where the level is all shops, or without multistore
+     *
+     * @return array<string, array<int|string, mixed>> shop, group and global, those that keep something
+     */
+    private static function groupsByLevel(int $idShop, int $idShopGroup): array
+    {
+        $levels = ['global' => (string) Configuration::getGlobalValue(self::GROUPS)];
+        if (Shop::isFeatureActive()) {
+            // 0 rather than null: null is the shop or the group of the context.
+            if ($idShopGroup > 0 && Configuration::hasKey(self::GROUPS, null, $idShopGroup)) {
+                $levels = ['group' => (string) Configuration::get(self::GROUPS, null, $idShopGroup, 0)] + $levels;
+            }
+            if ($idShop > 0 && Configuration::hasKey(self::GROUPS, null, null, $idShop)) {
+                $levels = ['shop' => (string) Configuration::get(self::GROUPS, null, $idShopGroup, $idShop)] + $levels;
+            }
+        }
+
+        return array_filter(array_map(static function (string $json): array {
+            $kept = json_decode($json, true);
+
+            return is_array($kept) ? $kept : [];
+        }, $levels));
+    }
+
+    /**
+     * Where the rule of a group comes from at the level the back office
+     * edits, as SomcpConfig::level() says it of a setting.
+     *
+     * @param int $idGroup
+     *
+     * @return array{source: string, own: bool}
+     */
+    public static function groupLevel(int $idGroup): array
+    {
+        $idShop = (int) Shop::getContextShopID(true);
+        $source = 'default';
+        foreach (self::groupsByLevel($idShop, (int) Shop::getContextShopGroupID(true)) as $level => $kept) {
+            if (is_array($kept[$idGroup] ?? null)) {
+                $source = $level;
+                break;
+            }
+        }
+        $here = [Shop::CONTEXT_SHOP => 'shop', Shop::CONTEXT_GROUP => 'group'];
+
+        return ['source' => $source, 'own' => !SomcpConfig::inheritableContext() || $source === $here[Shop::getContext()]];
+    }
+
+    /**
+     * Gives a group back to the level above.
+     *
+     * @param int $idGroup
+     */
+    public static function followGroup(int $idGroup): void
+    {
+        if (!SomcpConfig::inheritableContext()) {
+            return;
+        }
+        $kept = self::groupsHere();
+        unset($kept[$idGroup]);
+        if ($kept === []) {
+            SomcpConfig::inherit(self::GROUPS);
+        } else {
+            Configuration::updateValue(self::GROUPS, (string) json_encode($kept));
+        }
+    }
+
+    /**
+     * What the level the back office edits keeps itself of the groups.
+     *
+     * @return array<int|string, mixed>
+     */
+    private static function groupsHere(): array
+    {
+        $here = SomcpConfig::inheritableContext() ? [Shop::CONTEXT_SHOP => 'shop', Shop::CONTEXT_GROUP => 'group'][Shop::getContext()] : 'global';
+
+        return self::groupsByLevel((int) Shop::getContextShopID(true), (int) Shop::getContextShopGroupID(true))[$here] ?? [];
     }
 
     /**
@@ -2237,8 +2372,9 @@ class SomcpChatbot
         if ($idGroup <= 0 || !Group::existsInDatabase($idGroup, 'group') || ($tokens !== '' && !ctype_digit($tokens))) {
             return false;
         }
-        $stored = json_decode((string) Configuration::get(self::GROUPS), true);
-        $stored = is_array($stored) ? $stored : [];
+        // The groups of this level alone: those of the level above copied here
+        // would stop following it.
+        $stored = self::groupsHere();
         $stored[$idGroup] = ['on' => $on, 'many' => $many, 'tokens' => $tokens === '' ? null : (int) $tokens];
         Configuration::updateValue(self::GROUPS, (string) json_encode($stored));
 

@@ -1207,6 +1207,16 @@
       <source>Value of its own here</source>
       <target>Valeur propre à ce niveau</target>
     </trans-unit>
+    <!-- This box covers the look, the icon, the welcome and the questions of the chat. The name has its own. -->
+    <trans-unit id="af77aece39d8bba4ed99f4fd950afc53" resname="This box covers the look, the icon, the welcome and the questions of the chat. The name has its own.">
+      <source>This box covers the look, the icon, the welcome and the questions of the chat. The name has its own.</source>
+      <target>Cette case vaut pour l'apparence, l'icône, l'accueil et les questions du chat. Le nom a la sienne.</target>
+    </trans-unit>
+    <!-- To write texts of its own here, tick the box of Appearance. -->
+    <trans-unit id="ed893fec6c3201d3d081a8258c9e2b12" resname="To write texts of its own here, tick the box of Appearance.">
+      <source>To write texts of its own here, tick the box of Appearance.</source>
+      <target>Pour écrire ici des textes propres à ce niveau, cochez la case d'Apparence.</target>
+    </trans-unit>
     <!-- inherited from the group -->
     <trans-unit id="d969d2d6bd96f4c06c0f0aa00c5c3cfd" resname="inherited from the group">
       <source>inherited from the group</source>

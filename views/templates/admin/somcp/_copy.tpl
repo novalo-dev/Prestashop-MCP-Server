@@ -537,7 +537,7 @@
                     // Where the cursor was, else at the end of the questions.
                     var field = last && last.offsetParent !== null ? last
                         : form.querySelector('[data-nv-page]:not([hidden]) .form-group:last-child .nv-lang-field:not([hidden]) textarea');
-                    if (!field) {
+                    if (!field || field.disabled) {
                         return;
                     }
                     field.setRangeText(marker.getAttribute('data-nv-mark'), field.selectionStart, field.selectionEnd, 'end');
@@ -1096,15 +1096,31 @@
                 return;
             }
 
+            // The blocks elsewhere in the form that follow this box too.
+            var name = box.getAttribute('data-somcp-own');
+            var groups = [group].concat(box.form ? Array.prototype.slice.call(box.form.querySelectorAll('[data-somcp-setting-of="' + name + '"]')) : []);
+
             var apply = function () {
-                group.querySelectorAll('input, select, textarea').forEach(function (field) {
-                    // The search of a list only filters the rows on screen:
-                    // it stays usable on an inherited list.
-                    if (field !== box && !field.hasAttribute('data-somcp-search')) {
+                groups.forEach(function (part) {
+                    part.querySelectorAll('input, select, textarea').forEach(function (field) {
+                        // What only filters or turns the pages of the screen
+                        // stays usable on an inherited setting.
+                        if (field === box || field.hasAttribute('data-somcp-search') || field.hasAttribute('data-nv-page-pick')
+                            || field.classList.contains('nv-lang-pick')) {
+                            return;
+                        }
+                        // A setting inside this one with a box of its own
+                        // follows that one.
+                        var inner = field.closest('[data-somcp-setting], .form-group');
+                        if (inner && inner !== part && part.contains(inner) && inner.querySelector('[data-somcp-own]')) {
+                            return;
+                        }
                         // A field the server greys for a reason of its own
-                        // stays greyed whatever the box says.
-                        field.disabled = !box.checked || field.hasAttribute('data-somcp-locked');
-                    }
+                        // stays greyed whatever the box says, and so does the
+                        // list of models of a provider that is not chosen.
+                        field.disabled = !box.checked || field.hasAttribute('data-somcp-locked')
+                            || (field.hasAttribute('data-somcp-models') && field.hidden);
+                    });
                 });
             };
 

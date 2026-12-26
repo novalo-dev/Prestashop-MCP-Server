@@ -1039,6 +1039,7 @@
                     <div class="form-group">
                         <label class="control-label col-lg-3" for="somcp-task-rhythm">{l s='Call every' d='Modules.Somcp.Admin'}</label>
                         <div class="col-lg-6">
+                            {include file='./_inherit.tpl' field='SOMCP_TASK_RHYTHM'}
                             <select name="SOMCP_TASK_RHYTHM" id="somcp-task-rhythm" class="form-control fixed-width-xl">
                                 {foreach from=$somcp_tasks.rhythms item=rhythm}
                                     <option value="{$rhythm|intval}"{if $rhythm == $somcp_tasks.rhythm} selected{/if}>{l s='%minutes% minutes' sprintf=['%minutes%' => ($rhythm|intval)] d='Modules.Somcp.Admin'}</option>
@@ -1077,6 +1078,7 @@
                     <div class="form-group">
                         <label class="control-label col-lg-3">{l s='Chatbot on the shop' d='Modules.Somcp.Admin'}</label>
                         <div class="col-lg-6">
+                            {include file='./_inherit.tpl' field='SOMCP_CHATBOT_ON'}
                             <span class="switch prestashop-switch fixed-width-lg">
                                 <input type="radio" name="SOMCP_CHATBOT_ON" id="somcp_chatbot_on" value="1"{if $somcp_chatbot.settings.on} checked{/if}>
                                 <label for="somcp_chatbot_on">{l s='Yes' d='Modules.Somcp.Admin'}</label>
@@ -1088,6 +1090,7 @@
                     </div>
                     <div class="form-group" data-somcp-models-of>
                         <label class="control-label col-lg-3" for="somcp-chatbot-provider">{l s='Provider and model' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Who answers your customers, among your AI providers. Automatic takes a model of the middle of the range.' d='Modules.Somcp.Admin'}</span></span></label>
+                        {if $somcp_inheritable}<div class="col-lg-9">{include file='./_inherit.tpl' field='SOMCP_CHATBOT_PROVIDER'}</div>{/if}
                         {include file='./_provider_model.tpl' pick_provider='SOMCP_CHATBOT_PROVIDER' pick_model='SOMCP_CHATBOT_MODEL' pick_id='somcp-chatbot-provider' pick_width=3 pick_none={l s='None' d='Modules.Somcp.Admin'} id_provider=$somcp_chatbot.settings.id_provider model=$somcp_chatbot.settings.model}
                         <div class="col-lg-9 col-lg-offset-3">
                             <p class="help-block"><a href="{$somcp_providers_url|escape:'html':'UTF-8'}"><i class="icon-plus"></i> {l s='Add an AI provider' d='Modules.Somcp.Admin'}</a></p>
@@ -1107,6 +1110,7 @@
                     <div class="form-group">
                         <label class="control-label col-lg-3">{l s='What it may do' d='Modules.Somcp.Admin'}</label>
                         <div class="col-lg-6">
+                            {include file='./_inherit.tpl' field='SOMCP_CHATBOT_SERVICES'}
                             {foreach from=$somcp_chatbot.settings.services key=service item=service_on}
                                 <div class="form-group">
                                     <span class="switch prestashop-switch fixed-width-lg">
@@ -1124,6 +1128,7 @@
                     <div class="form-group">
                         <label class="control-label col-lg-3">{l s='Buttons of a product card' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The buttons under each product the chatbot shows, in the order of this list. A button that would do nothing for a product, such as Add to cart for one out of stock, is left out of its card.' d='Modules.Somcp.Admin'}</span></span></label>
                         <div class="col-lg-6">
+                            {include file='./_inherit.tpl' field='SOMCP_CHATBOT_CARD_BUTTONS'}
                             <table class="table" data-somcp-card-buttons>
                                 <tbody>
                                     {foreach from=$somcp_chatbot.card_buttons item=card_button}
@@ -1144,8 +1149,14 @@
                         <button type="submit" name="submitSomcpChatbotSettings" value="1" class="btn btn-default pull-right"><i class="process-icon-save"></i> {l s='Save' d='Modules.Somcp.Admin'}</button>
                     </div>
                 </div>
-                <div class="panel">
+                <div class="panel" data-somcp-setting>
                     <div class="panel-heading"><i class="icon-eye-open"></i> {l s='Appearance' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='How the chat looks on your shop, whatever its theme. The three models behave the same and each keeps its own colour, side and words: try one, come back to another.' d='Modules.Somcp.Admin'}</span></span></div>
+                    {if $somcp_inheritable}
+                        <div>
+                            {include file='./_inherit.tpl' field='SOMCP_CHATBOT_DESIGN'}
+                            <p class="help-block">{l s='This box covers the look, the icon, the welcome and the questions of the chat. The name has its own.' d='Modules.Somcp.Admin'}</p>
+                        </div>
+                    {/if}
                     <div class="nv-models">
                         {foreach from=$somcp_chatbot.models key=chatbot_model item=chatbot_model_words}
                             {assign var=chatbot_look value=$somcp_chatbot.settings.design.looks[$chatbot_model]}
@@ -1169,6 +1180,7 @@
                     <div class="form-group">
                         <label class="control-label col-lg-12" for="somcp-chatbot-name">{l s='Name' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The name your customers see at the top of the bubble.' d='Modules.Somcp.Admin'}</span></span></label>
                         <div class="col-lg-12">
+                            {include file='./_inherit.tpl' field='SOMCP_CHATBOT_NAME'}
                             <input type="text" name="SOMCP_CHATBOT_NAME" id="somcp-chatbot-name" class="form-control" maxlength="{$somcp_chatbot.name_max|intval}" value="{$somcp_chatbot.settings.name|escape:'html':'UTF-8'}">
                         </div>
                     </div>
@@ -1222,8 +1234,11 @@
                         <button type="submit" name="submitSomcpChatbotSettings" value="1" class="btn btn-default pull-right"><i class="process-icon-save"></i> {l s='Save' d='Modules.Somcp.Admin'}</button>
                     </div>
                 </div>
-                <div class="panel">
+                <div class="panel" data-somcp-setting-of="SOMCP_CHATBOT_DESIGN">
                     <div class="panel-heading"><i class="icon-comment"></i> {l s='Welcome and questions' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='What a customer reads when the chat opens, and the questions he can pick with one click. Each kind of page has its own; the texts of All pages are read on the others and wherever a field is empty.' d='Modules.Somcp.Admin'}</span></span></div>
+                    {if $somcp_inheritable && !$somcp_inherit.SOMCP_CHATBOT_DESIGN.own}
+                        <p class="help-block">{l s='To write texts of its own here, tick the box of Appearance.' d='Modules.Somcp.Admin'}</p>
+                    {/if}
                     <div class="nv-preview">
                         <div class="nv-preview-fields is-stacked">
                             <div class="form-group">
@@ -1333,21 +1348,25 @@
                         <div class="col-lg-6">
                             <div class="form-group">
                                 <label for="somcp-chatbot-tokens-conversation">{l s='Tokens per conversation' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The most one conversation may spend, whatever its length. 0 for no limit.' d='Modules.Somcp.Admin'}</span></span></label>
+                                {include file='./_inherit.tpl' field='SOMCP_CHATBOT_TOKENS_CONVERSATION'}
                                 <input type="number" name="SOMCP_CHATBOT_TOKENS_CONVERSATION" id="somcp-chatbot-tokens-conversation" class="form-control fixed-width-xl" min="0" step="1" value="{$somcp_chatbot.settings.tokens_conversation|intval}">
                                 <p class="help-block">{l s='Used over the last 24 hours: %count% tokens' sprintf=['%count%' => ($somcp_chatbot.used|intval)] d='Modules.Somcp.Admin'}</p>
                             </div>
                             <div class="form-group">
                                 <label for="somcp-chatbot-tokens-customer">{l s='Tokens per customer, over 24 hours' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The most one customer, or one visitor by his browser, may spend over the last 24 hours, all his conversations together. 0 for no limit.' d='Modules.Somcp.Admin'}</span></span></label>
+                                {include file='./_inherit.tpl' field='SOMCP_CHATBOT_TOKENS_CUSTOMER'}
                                 <input type="number" name="SOMCP_CHATBOT_TOKENS_CUSTOMER" id="somcp-chatbot-tokens-customer" class="form-control fixed-width-xl" min="0" step="1" value="{$somcp_chatbot.settings.tokens_customer|intval}">
                                 <p class="help-block">{l s='Used over the last 24 hours: %count% tokens' sprintf=['%count%' => ($somcp_chatbot.used|intval)] d='Modules.Somcp.Admin'}</p>
                             </div>
                             <div class="form-group">
                                 <label for="somcp-chatbot-tokens-shop">{l s='Tokens per day for the shop' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The most the chatbot may spend over the last 24 hours, every conversation together. 0 for no limit.' d='Modules.Somcp.Admin'}</span></span></label>
+                                {include file='./_inherit.tpl' field='SOMCP_CHATBOT_TOKENS_SHOP'}
                                 <input type="number" name="SOMCP_CHATBOT_TOKENS_SHOP" id="somcp-chatbot-tokens-shop" class="form-control fixed-width-xl" min="0" step="1" value="{$somcp_chatbot.settings.tokens_shop|intval}">
                                 <p class="help-block">{l s='Used over the last 24 hours: %count% tokens' sprintf=['%count%' => ($somcp_chatbot.used|intval)] d='Modules.Somcp.Admin'}</p>
                             </div>
                             <div class="form-group">
                                 <label for="somcp-chatbot-tokens-month">{l s='Tokens per month for the shop' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The most the chatbot may spend in a calendar month, every conversation together. 0 for no limit.' d='Modules.Somcp.Admin'}</span></span></label>
+                                {include file='./_inherit.tpl' field='SOMCP_CHATBOT_TOKENS_MONTH'}
                                 <input type="number" name="SOMCP_CHATBOT_TOKENS_MONTH" id="somcp-chatbot-tokens-month" class="form-control fixed-width-xl" min="0" step="1000" value="{$somcp_chatbot.settings.tokens_month|intval}">
                                 <p class="help-block">{l s='This month: %tokens% tokens, about $%cost% at the public prices of the provider.' sprintf=['%tokens%' => ($somcp_chatbot.month.tokens|escape:'html':'UTF-8'), '%cost%' => ($somcp_chatbot.month.cost|floatval|string_format:'%.4f')] d='Modules.Somcp.Admin'}</p>
                             </div>
@@ -1357,6 +1376,7 @@
                     <div class="form-group">
                         <label class="control-label col-lg-3" for="somcp-chatbot-contact">{l s='Where the messages go' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The contact of Customer Service that receives what the chatbot hands over to a person.' d='Modules.Somcp.Admin'}</span></span></label>
                         <div class="col-lg-6">
+                            {include file='./_inherit.tpl' field='SOMCP_CHATBOT_CONTACT'}
                             <select name="SOMCP_CHATBOT_CONTACT" id="somcp-chatbot-contact" class="form-control">
                                 <option value="0"{if !$somcp_chatbot.settings.id_contact} selected{/if}>{l s='The first contact of the shop' d='Modules.Somcp.Admin'}</option>
                                 {foreach from=$somcp_chatbot.contacts item=chatbot_contact}
@@ -1368,6 +1388,7 @@
                     <div class="form-group">
                         <label class="control-label col-lg-3" for="somcp-chatbot-relay">{l s='The chatbot answers again after' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Once your team has answered a customer in Customer Service, the chatbot stays silent in that conversation and each message of the customer goes to your team. It answers again when your team has written nothing for this long.' d='Modules.Somcp.Admin'}</span></span></label>
                         <div class="col-lg-6">
+                            {include file='./_inherit.tpl' field='SOMCP_CHATBOT_RELAY'}
                             <select name="SOMCP_CHATBOT_RELAY" id="somcp-chatbot-relay" class="form-control fixed-width-xl">
                                 {foreach from=$somcp_chatbot.relay_hours item=chatbot_hours}
                                     <option value="{$chatbot_hours|intval}"{if $chatbot_hours == $somcp_chatbot.settings.relay_hours} selected{/if}>{if $chatbot_hours == 1}{l s='1 hour' d='Modules.Somcp.Admin'}{else}{l s='%hours% hours' sprintf=['%hours%' => ($chatbot_hours|intval)] d='Modules.Somcp.Admin'}{/if}</option>
@@ -1378,6 +1399,7 @@
                     <div class="form-group">
                         <label class="control-label col-lg-3" for="somcp-chatbot-keep">{l s='Keep the conversations' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='How long a conversation is kept after its last message, then deleted. Keep it long enough to answer a claim about an order. Twelve months at most.' d='Modules.Somcp.Admin'}</span></span></label>
                         <div class="col-lg-6">
+                            {include file='./_inherit.tpl' field='SOMCP_CHATBOT_KEEP_MONTHS'}
                             <select name="SOMCP_CHATBOT_KEEP_MONTHS" id="somcp-chatbot-keep" class="form-control fixed-width-xl">
                                 {foreach from=$somcp_chatbot.keep_choices item=chatbot_months}
                                     <option value="{$chatbot_months|intval}"{if $chatbot_months == $somcp_chatbot.settings.keep_months} selected{/if}>{if $chatbot_months == 1}{l s='1 month' d='Modules.Somcp.Admin'}{else}{l s='%months% months' sprintf=['%months%' => ($chatbot_months|intval)] d='Modules.Somcp.Admin'}{/if}</option>
@@ -1388,6 +1410,7 @@
                     <div class="form-group">
                         <label class="control-label col-lg-3" for="somcp-chatbot-privacy">{l s='Privacy policy' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The page the bubble links to so your customers know what is kept of their messages.' d='Modules.Somcp.Admin'}</span></span></label>
                         <div class="col-lg-6">
+                            {include file='./_inherit.tpl' field='SOMCP_CHATBOT_PRIVACY_CMS'}
                             <select name="SOMCP_CHATBOT_PRIVACY_CMS" id="somcp-chatbot-privacy" class="form-control">
                                 <option value="0"{if !$somcp_chatbot.settings.id_cms} selected{/if}>{l s='No link' d='Modules.Somcp.Admin'}</option>
                                 {foreach from=$somcp_chatbot.cms item=chatbot_cms}
@@ -1420,6 +1443,7 @@
                             <div class="form-group">
                                 <label class="control-label col-lg-3" for="somcp-chatbot-block-{$chatbot_block_name|escape:'html':'UTF-8'}">{$chatbot_block.label|escape:'html':'UTF-8'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{$chatbot_block.tip|escape:'html':'UTF-8'}</span></span></label>
                                 <div class="col-lg-8">
+                                    {include file='./_inherit.tpl' field=$chatbot_block.key}
                                     <textarea name="{$chatbot_block.key|escape:'html':'UTF-8'}" id="somcp-chatbot-block-{$chatbot_block_name|escape:'html':'UTF-8'}" class="form-control" rows="{if $chatbot_block_name === 'instructions'}6{else}3{/if}" maxlength="{$somcp_chatbot.instructions_max|intval}" placeholder="{$chatbot_block.example|escape:'html':'UTF-8'}">{$chatbot_block.value|escape:'html':'UTF-8'}</textarea>
                                 </div>
                             </div>
@@ -1429,6 +1453,7 @@
                         <div class="form-group">
                             <label class="control-label col-lg-3">{l s='Write the answer again' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='On Yes, an answer that holds one of these words is written again before the customer sees it: one more call to the assistant, with that message alone. On No, it is shown as it is.' d='Modules.Somcp.Admin'}</span></span></label>
                             <div class="col-lg-8">
+                                {include file='./_inherit.tpl' field='SOMCP_CHATBOT_REWRITE'}
                                 <span class="switch prestashop-switch fixed-width-lg">
                                     <input type="radio" name="SOMCP_CHATBOT_REWRITE" id="somcp_chatbot_rewrite_on" value="1"{if $somcp_chatbot.settings.rewrite} checked{/if}>
                                     <label for="somcp_chatbot_rewrite_on">{l s='Yes' d='Modules.Somcp.Admin'}</label>
@@ -1440,6 +1465,7 @@
                         </div>
                         <div class="form-group" data-somcp-models-of>
                             <label class="control-label col-lg-3" for="somcp-chatbot-rewrite-provider">{l s='Written again by' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The provider and the model that write the answer again. A small model is enough and costs less. Its tokens count in the limits of the chatbot.' d='Modules.Somcp.Admin'}</span></span></label>
+                            {if $somcp_inheritable}<div class="col-lg-8">{include file='./_inherit.tpl' field='SOMCP_CHATBOT_REWRITE_PROVIDER'}</div>{/if}
                             {include file='./_provider_model.tpl' pick_provider='SOMCP_CHATBOT_REWRITE_PROVIDER' pick_model='SOMCP_CHATBOT_REWRITE_MODEL' pick_id='somcp-chatbot-rewrite-provider' pick_width=4 pick_none={l s='The provider of the chatbot' d='Modules.Somcp.Admin'} id_provider=$somcp_chatbot.settings.rewrite_provider model=$somcp_chatbot.settings.rewrite_model}
                         </div>
                     </div>
@@ -1459,7 +1485,9 @@
                             <button type="button" class="close" data-somcp-dialog-close aria-label="{l s='Close' d='Modules.Somcp.Admin'}">&times;</button>
                             <h4 class="modal-title" id="somcp-chatbot-group-{$chatbot_group.id_group|intval}-title">{$chatbot_group.name|escape:'html':'UTF-8'}</h4>
                         </div>
-                        <div class="modal-body">
+                        <div class="modal-body" data-somcp-setting>
+                            {capture assign=chatbot_group_box}SOMCP_CHATBOT_GROUP_{$chatbot_group.id_group|intval}{/capture}
+                            {include file='./_inherit.tpl' field=$chatbot_group_box}
                             <div class="form-group">
                                 <label class="control-label col-lg-5">{l s='Chat' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='On No, the customers of this group see no chat on the shop and cannot write to it.' d='Modules.Somcp.Admin'}</span></span></label>
                                 <div class="col-lg-6">
@@ -1510,7 +1538,8 @@
                             <h4 class="modal-title" id="somcp-chatbot-look-{$chatbot_model|escape:'html':'UTF-8'}-title">{l s='Look of the model %model%' sprintf=['%model%' => $chatbot_model_words.name] d='Modules.Somcp.Admin'}</h4>
                         </div>
                         <div class="modal-body nv-preview">
-                            <div class="nv-preview-fields">
+                            <div class="nv-preview-fields" data-somcp-setting>
+                            {include file='./_inherit.tpl' field='SOMCP_CHATBOT_DESIGN'}
                             <div class="form-group">
                                 <label class="control-label col-lg-4" for="somcp-chatbot-colour-{$chatbot_model|escape:'html':'UTF-8'}">{l s='Colour' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The colour of the button, of the messages of the customer and of the links. The words on it turn white or dark by themselves.' d='Modules.Somcp.Admin'}</span></span></label>
                                 <div class="col-lg-7">

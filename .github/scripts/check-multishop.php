@@ -33,6 +33,10 @@ declare(strict_types=1);
  * settings are checked, so the rule is exact rather than a guess about every
  * global value.
  *
+ * And every field of the settings pages must have its box "Value of its own
+ * here". This reads the files only: what two shops really do with each other
+ * is played by dev/shop-tests/multishop.php, on a shop.
+ *
  * Usage: php .github/scripts/check-multishop.php [module root]
  * Exit code 0 when everything is in order, 1 otherwise.
  */
@@ -104,11 +108,69 @@ foreach (array_merge(glob($root . '/classes/*.php') ?: [], glob($root . '/*.php'
     }
 }
 
+// 3. No setting of the chatbot is written for every shop at once either.
+$chatbot = (string) @file_get_contents($root . '/classes/SomcpChatbot.php');
+if (preg_match_all('/updateGlobalValue\(\s*self::([A-Z_]+)/', $chatbot, $m)) {
+    foreach (array_diff($m[1], ['PURGED_AT']) as $setting) {
+        $errors[] = 'SomcpChatbot.php: ' . $setting . ' is a merchant setting written for every shop; it is written at the level of the back office';
+    }
+}
+
+// 4. Every field of the settings pages has its box "Value of its own here",
+// so a shop can keep a value of its own and give it back. A field without
+// one is named below with the box it follows, or with why it has none.
+$follows = [
+    'SOMCP_EMB_PROVIDER' => 'SOMCP_EMB_ON',
+    'SOMCP_EMB_KEY' => 'SOMCP_EMB_ON',
+    'SOMCP_CHATBOT_MODEL' => 'SOMCP_CHATBOT_PROVIDER',
+    'SOMCP_CHATBOT_REWRITE_MODEL' => 'SOMCP_CHATBOT_REWRITE_PROVIDER',
+    // The look and the words of the chat are one design.
+    'SOMCP_CHATBOT_SUBTITLE' => 'SOMCP_CHATBOT_DESIGN',
+    'SOMCP_CHATBOT_NOTICE' => 'SOMCP_CHATBOT_DESIGN',
+    'SOMCP_CHATBOT_FACE' => 'SOMCP_CHATBOT_DESIGN',
+    'SOMCP_CHATBOT_ICON' => 'SOMCP_CHATBOT_DESIGN',
+    'SOMCP_CHATBOT_ICON_REMOVE' => 'SOMCP_CHATBOT_DESIGN',
+    'SOMCP_CHATBOT_WELCOME_TITLE' => 'SOMCP_CHATBOT_DESIGN',
+    'SOMCP_CHATBOT_WELCOME_TEXT' => 'SOMCP_CHATBOT_DESIGN',
+    'SOMCP_CHATBOT_WELCOME_CUSTOMER' => 'SOMCP_CHATBOT_DESIGN',
+    'SOMCP_CHATBOT_BIRTHDAY_TEXT' => 'SOMCP_CHATBOT_DESIGN',
+    'SOMCP_CHATBOT_QUESTIONS' => 'SOMCP_CHATBOT_DESIGN',
+    'SOMCP_CHATBOT_PAGE' => 'SOMCP_CHATBOT_DESIGN',
+    'SOMCP_CHATBOT_COLOUR' => 'SOMCP_CHATBOT_DESIGN',
+    'SOMCP_CHATBOT_SIDE' => 'SOMCP_CHATBOT_DESIGN',
+    'SOMCP_CHATBOT_LABEL' => 'SOMCP_CHATBOT_DESIGN',
+    'SOMCP_CHATBOT_LIFT' => 'SOMCP_CHATBOT_DESIGN',
+    'SOMCP_CHATBOT_INSET' => 'SOMCP_CHATBOT_DESIGN',
+    // The window of a customer group has one box, named after the group.
+    'SOMCP_CHATBOT_GROUP_ON' => '$chatbot_group_box',
+    'SOMCP_CHATBOT_GROUP_MANY' => '$chatbot_group_box',
+    'SOMCP_CHATBOT_GROUP_TOKENS' => '$chatbot_group_box',
+];
+$noBox = [
+    'SOMCP_CHATBOT_GROUP' => 'names the group the window is for',
+    'SOMCP_CHATBOT_LOOK_OF' => 'names the model the window is for',
+    'SOMCP_UPDATE_CHECK' => 'the version installed is the same on every shop',
+];
+$page = (string) @file_get_contents($root . '/views/templates/admin/somcp/configure.tpl');
+preg_match_all('/_inherit\.tpl\' field=(?:\'([A-Z_]+)\'|(\$[a-z_.]+))/', $page, $m);
+$boxes = array_filter(array_merge($m[1], $m[2]));
+// A field is written in the page, or by a template it is handed to by name.
+preg_match_all('/(?:\bname="|lang_name=\'|pick_provider=\'|pick_model=\')(SOMCP_[A-Z_]+)|\{capture assign=chatbot_page_name\}(SOMCP_[A-Z_]+)/', $page, $m);
+$fields = array_unique(array_filter(array_merge($m[1], $m[2])));
+foreach ($fields as $field) {
+    if (!isset($noBox[$field]) && !in_array($follows[$field] ?? $field, $boxes, true)) {
+        $errors[] = 'configure.tpl: ' . $field . ' has no box "Value of its own here" (_inherit.tpl)' . (isset($follows[$field]) ? ', nor has ' . $follows[$field] . ', which it follows' : '');
+    }
+}
+if (count($fields) < 20) {
+    $errors[] = 'configure.tpl: only ' . count($fields) . ' fields found, the check no longer reads the page';
+}
+
 if ($errors !== []) {
     fwrite(STDERR, "Multistore check failed:\n- " . implode("\n- ", $errors) . "\n");
     exit(1);
 }
 
 $count = isset($tables) ? count($tables) : 0;
-echo 'Multistore OK: ' . $count . ' tables, each shop-scoped or a listed child; no merchant setting stored globally.' . "\n";
+echo 'Multistore OK: ' . $count . ' tables, each shop-scoped or a listed child; no merchant setting stored globally; ' . count($fields) . ' fields, each under a box of its level.' . "\n";
 exit(0);

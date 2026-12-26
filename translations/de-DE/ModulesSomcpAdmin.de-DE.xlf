@@ -1207,6 +1207,16 @@
       <source>Value of its own here</source>
       <target>Eigener Wert auf dieser Ebene</target>
     </trans-unit>
+    <!-- This box covers the look, the icon, the welcome and the questions of the chat. The name has its own. -->
+    <trans-unit id="af77aece39d8bba4ed99f4fd950afc53" resname="This box covers the look, the icon, the welcome and the questions of the chat. The name has its own.">
+      <source>This box covers the look, the icon, the welcome and the questions of the chat. The name has its own.</source>
+      <target>Dieses Kästchen gilt für das Aussehen, das Symbol, die Begrüßung und die Fragen des Chats. Der Name hat sein eigenes.</target>
+    </trans-unit>
+    <!-- To write texts of its own here, tick the box of Appearance. -->
+    <trans-unit id="ed893fec6c3201d3d081a8258c9e2b12" resname="To write texts of its own here, tick the box of Appearance.">
+      <source>To write texts of its own here, tick the box of Appearance.</source>
+      <target>Um hier eigene Texte zu schreiben, setzen Sie das Häkchen bei Aussehen.</target>
+    </trans-unit>
     <!-- inherited from the group -->
     <trans-unit id="d969d2d6bd96f4c06c0f0aa00c5c3cfd" resname="inherited from the group">
       <source>inherited from the group</source>

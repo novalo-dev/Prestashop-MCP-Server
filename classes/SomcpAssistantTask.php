@@ -225,8 +225,10 @@ class SomcpAssistantTask
 
     /**
      * Sets how often the host calls; anything but one of RHYTHMS is refused.
+     *
+     * @param int|null $idShop null for the level the back office edits
      */
-    public static function setRhythm(int $idShop, int $rhythm): bool
+    public static function setRhythm(?int $idShop, int $rhythm): bool
     {
         if (!in_array($rhythm, self::RHYTHMS, true)) {
             return false;

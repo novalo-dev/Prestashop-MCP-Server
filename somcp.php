@@ -1657,13 +1657,18 @@ class Somcp extends Module
             $this->redirectToSelf();
         }
         if (Tools::isSubmit('submitSomcpChatbotSettings')) {
-            $refused = SomcpChatbot::saveSettings([
-                'on' => Tools::getValue(SomcpChatbot::ON) === '1',
-                'id_provider' => (int) Tools::getValue(SomcpChatbot::PROVIDER),
-                'model' => (string) Tools::getValue(SomcpChatbot::MODEL),
-                'name' => (string) Tools::getValue(SomcpChatbot::NAME),
+            // What is typed under each box: only the settings of the boxes
+            // ticked are given, the others follow the level above.
+            $own = $this->ownBoxes(SomcpChatbot::BOXES);
+            $typed = [
+                SomcpChatbot::ON => ['on' => Tools::getValue(SomcpChatbot::ON) === '1'],
+                SomcpChatbot::PROVIDER => [
+                    'id_provider' => (int) Tools::getValue(SomcpChatbot::PROVIDER),
+                    'model' => (string) Tools::getValue(SomcpChatbot::MODEL),
+                ],
+                SomcpChatbot::NAME => ['name' => (string) Tools::getValue(SomcpChatbot::NAME)],
                 // The model and its look have their own forms, below.
-                'design' => [
+                SomcpChatbot::DESIGN => ['design' => [
                     // One text per language, by id_lang.
                     'welcome_title' => Tools::getValue('SOMCP_CHATBOT_WELCOME_TITLE'),
                     'subtitle' => Tools::getValue('SOMCP_CHATBOT_SUBTITLE'),
@@ -1674,27 +1679,29 @@ class Somcp extends Module
                     'questions' => Tools::getValue('SOMCP_CHATBOT_QUESTIONS'),
                     'face' => (string) Tools::getValue('SOMCP_CHATBOT_FACE'),
                     'remove_icon' => Tools::getValue('SOMCP_CHATBOT_ICON_REMOVE') === '1',
-                ],
-                'services' => array_keys(array_filter((array) Tools::getValue(SomcpChatbot::SERVICES_ON, []), static function ($on): bool {
+                ]],
+                SomcpChatbot::SERVICES_ON => ['services' => array_keys(array_filter((array) Tools::getValue(SomcpChatbot::SERVICES_ON, []), static function ($on): bool {
                     return $on === '1';
-                })),
+                }))],
                 // The boxes ticked, in the order of the list; none ticked is
                 // sent as nothing, and is a choice too.
-                'card_buttons' => (array) Tools::getValue(SomcpChatbot::CARD_BUTTONS, []),
-                'id_contact' => (int) Tools::getValue(SomcpChatbot::CONTACT),
-                'relay_hours' => (int) Tools::getValue(SomcpChatbot::RELAY),
-                'keep_months' => (int) Tools::getValue(SomcpChatbot::KEEP),
-                'id_cms' => (int) Tools::getValue(SomcpChatbot::PRIVACY_CMS),
-                'tokens_conversation' => (string) Tools::getValue(SomcpChatbot::TOKENS_CONVERSATION),
-                'tokens_customer' => (string) Tools::getValue(SomcpChatbot::TOKENS_CUSTOMER),
-                'tokens_shop' => (string) Tools::getValue(SomcpChatbot::TOKENS_SHOP),
-                'tokens_month' => (string) Tools::getValue(SomcpChatbot::TOKENS_MONTH),
-            ]);
+                SomcpChatbot::CARD_BUTTONS => ['card_buttons' => (array) Tools::getValue(SomcpChatbot::CARD_BUTTONS, [])],
+                SomcpChatbot::CONTACT => ['id_contact' => (int) Tools::getValue(SomcpChatbot::CONTACT)],
+                SomcpChatbot::RELAY => ['relay_hours' => (int) Tools::getValue(SomcpChatbot::RELAY)],
+                SomcpChatbot::KEEP => ['keep_months' => (int) Tools::getValue(SomcpChatbot::KEEP)],
+                SomcpChatbot::PRIVACY_CMS => ['id_cms' => (int) Tools::getValue(SomcpChatbot::PRIVACY_CMS)],
+                SomcpChatbot::TOKENS_CONVERSATION => ['tokens_conversation' => (string) Tools::getValue(SomcpChatbot::TOKENS_CONVERSATION)],
+                SomcpChatbot::TOKENS_CUSTOMER => ['tokens_customer' => (string) Tools::getValue(SomcpChatbot::TOKENS_CUSTOMER)],
+                SomcpChatbot::TOKENS_SHOP => ['tokens_shop' => (string) Tools::getValue(SomcpChatbot::TOKENS_SHOP)],
+                SomcpChatbot::TOKENS_MONTH => ['tokens_month' => (string) Tools::getValue(SomcpChatbot::TOKENS_MONTH)],
+            ];
+            $refused = SomcpChatbot::saveSettings(array_merge([], ...array_values(array_intersect_key($typed, array_flip($own)))));
+            $ownDesign = in_array(SomcpChatbot::DESIGN, $own, true);
             $errors = [];
             // The icon, when one was chosen: moved to a path of the module's
             // own making before anything reads it, then checked as a picture.
             $icon = $_FILES['SOMCP_CHATBOT_ICON'] ?? null;
-            if (is_array($icon) && (int) ($icon['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+            if ($ownDesign && is_array($icon) && (int) ($icon['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
                 $moved = tempnam(_PS_TMP_IMG_DIR_, 'somcp');
                 $kept = 'not received';
                 if ($moved !== false && (int) $icon['error'] === UPLOAD_ERR_OK && move_uploaded_file((string) $icon['tmp_name'], $moved)) {
@@ -1707,7 +1714,7 @@ class Somcp extends Module
                     $errors[] = $this->trans('This icon cannot be used: a JPEG, PNG, GIF or WebP picture of 512 KB at most. The chatbot keeps the one it had.', [], 'Modules.Somcp.Admin');
                 }
             }
-            if (!SomcpChatbot::savePageTexts($this->typedPageTexts()) || in_array('design', $refused, true)) {
+            if (($ownDesign && !SomcpChatbot::savePageTexts($this->typedPageTexts())) || in_array('design', $refused, true)) {
                 $errors[] = $this->trans('A value of the look of the chat could not be used and was put right.', [], 'Modules.Somcp.Admin');
             }
             if (in_array('id_provider', $refused, true)) {
@@ -1752,7 +1759,9 @@ class Somcp extends Module
                     $look[$offset] = (string) Tools::getValue($field);
                 }
             }
-            if (SomcpChatbot::saveDesign($look)) {
+            if ($this->ownBoxes([SomcpChatbot::DESIGN => SomcpChatbot::BOXES[SomcpChatbot::DESIGN]]) === []) {
+                $this->flash($this->trans('Settings saved.', [], 'Modules.Somcp.Admin'));
+            } elseif (SomcpChatbot::saveDesign($look)) {
                 $this->flash($this->trans('The look of the model is saved.', [], 'Modules.Somcp.Admin'));
             } else {
                 $this->flash($this->trans('A value of the look of the chat could not be used and was put right.', [], 'Modules.Somcp.Admin'), true);
@@ -1761,21 +1770,30 @@ class Somcp extends Module
         }
         // The window of a customer group: the chat or not, and its own limit.
         if (Tools::isSubmit('submitSomcpChatbotBlocks')) {
+            $own = $this->ownBoxes(SomcpChatbot::BLOCK_BOXES);
             $blocks = [];
-            foreach (SomcpChatbot::BLOCKS as $block => $key) {
+            foreach (array_intersect(SomcpChatbot::BLOCKS, $own) as $block => $key) {
                 $blocks[$block] = Tools::getValue($key);
             }
             SomcpChatbot::saveBlocks($blocks);
-            SomcpChatbot::saveRewrite([
-                'rewrite' => Tools::getValue(SomcpChatbot::REWRITE) === '1',
-                'rewrite_provider' => (int) Tools::getValue(SomcpChatbot::REWRITE_PROVIDER),
-                'rewrite_model' => (string) Tools::getValue(SomcpChatbot::REWRITE_MODEL),
-            ]);
+            $rewrite = [];
+            if (in_array(SomcpChatbot::REWRITE, $own, true)) {
+                $rewrite['rewrite'] = Tools::getValue(SomcpChatbot::REWRITE) === '1';
+            }
+            if (in_array(SomcpChatbot::REWRITE_PROVIDER, $own, true)) {
+                $rewrite['rewrite_provider'] = (int) Tools::getValue(SomcpChatbot::REWRITE_PROVIDER);
+                $rewrite['rewrite_model'] = (string) Tools::getValue(SomcpChatbot::REWRITE_MODEL);
+            }
+            SomcpChatbot::saveRewrite($rewrite);
             $this->flash($this->trans('Settings saved.', [], 'Modules.Somcp.Admin'));
             $this->redirectToSelf();
         }
         if (Tools::isSubmit('submitSomcpChatbotGroup')) {
-            if (SomcpChatbot::saveGroup((int) Tools::getValue('SOMCP_CHATBOT_GROUP'), Tools::getValue('SOMCP_CHATBOT_GROUP_ON') === '1', (string) Tools::getValue('SOMCP_CHATBOT_GROUP_TOKENS'), Tools::getValue('SOMCP_CHATBOT_GROUP_MANY') === '1')) {
+            $idGroup = (int) Tools::getValue('SOMCP_CHATBOT_GROUP');
+            if ($this->ownBoxes([SomcpChatbot::GROUP_BOX . $idGroup => []]) === []) {
+                SomcpChatbot::followGroup($idGroup);
+                $this->flash($this->trans('Settings saved.', [], 'Modules.Somcp.Admin'));
+            } elseif (SomcpChatbot::saveGroup($idGroup, Tools::getValue('SOMCP_CHATBOT_GROUP_ON') === '1', (string) Tools::getValue('SOMCP_CHATBOT_GROUP_TOKENS'), Tools::getValue('SOMCP_CHATBOT_GROUP_MANY') === '1')) {
                 $this->flash($this->trans('Settings saved.', [], 'Modules.Somcp.Admin'));
             } else {
                 $this->flash($this->trans('A limit of tokens is a whole number, 0 for no limit: the chatbot keeps the one it had.', [], 'Modules.Somcp.Admin'), true);
@@ -1783,7 +1801,8 @@ class Somcp extends Module
             $this->redirectToSelf();
         }
         if (Tools::isSubmit('submitSomcpTaskRhythm')) {
-            if (SomcpAssistantTask::setRhythm(self::currentShopId(), (int) Tools::getValue('SOMCP_TASK_RHYTHM'))) {
+            if ($this->ownBoxes([SomcpAssistantTask::RHYTHM => [SomcpAssistantTask::RHYTHM]]) === []
+                || SomcpAssistantTask::setRhythm(null, (int) Tools::getValue('SOMCP_TASK_RHYTHM'))) {
                 $this->flash($this->trans('Settings saved.', [], 'Modules.Somcp.Admin'));
             } else {
                 $this->flash($this->trans('Choose how often the host calls among the values offered.', [], 'Modules.Somcp.Admin'), true);
@@ -2677,8 +2696,29 @@ class Somcp extends Module
         foreach ([SomcpAssistant::PROFILE, SomcpAssistant::TOKEN_CAP, SomcpAssistant::INSTRUCTIONS, SomcpAssistant::SEARCH, SomcpAssistantMemory::ON] as $key) {
             $map[$key] = SomcpConfig::level($key);
         }
+        foreach (array_keys(SomcpChatbot::BOXES + SomcpChatbot::BLOCK_BOXES + [SomcpAssistantTask::RHYTHM => []]) as $key) {
+            $map[$key] = SomcpConfig::level($key);
+        }
+        foreach (Group::getGroups((int) $this->context->language->id, self::currentShopId()) as $group) {
+            $map[SomcpChatbot::GROUP_BOX . (int) $group['id_group']] = SomcpChatbot::groupLevel((int) $group['id_group']);
+        }
 
         return $map;
+    }
+
+    /**
+     * The boxes "Value of its own here" the form sent ticked, among those it
+     * draws; the settings of the others go back to the level above.
+     *
+     * @param array<string, array<int, string>> $boxes as SomcpConfig::ownBoxes() takes them
+     *
+     * @return array<int, string>
+     */
+    private function ownBoxes(array $boxes): array
+    {
+        return SomcpConfig::ownBoxes($boxes, array_values(array_filter(array_keys($boxes), static function (string $box): bool {
+            return Tools::getValue('somcp_own_' . $box) === '1';
+        })));
     }
 
     /**

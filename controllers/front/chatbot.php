@@ -251,7 +251,7 @@ class SomcpChatbotModuleFrontController extends ModuleFrontController
             $this->answer(['error' => 'failed'], 400);
         }
 
-        $this->answer(SomcpChatbot::answer($conversation, false, $this->zone()));
+        $this->answer(SomcpChatbot::answer($conversation, false, $this->zone(), SomcpChatbotPage::sent()));
     }
 
     /**
@@ -289,7 +289,7 @@ class SomcpChatbotModuleFrontController extends ModuleFrontController
 
         // The conversation it was written in, which the bubble follows from
         // then on: see SomcpChatbot::roomFor().
-        $this->answer(['id_conversation' => $idConversation, 'message' => $message] + SomcpChatbot::answer($conversation, !$passed, $this->zone()));
+        $this->answer(['id_conversation' => $idConversation, 'message' => $message] + SomcpChatbot::answer($conversation, !$passed, $this->zone(), SomcpChatbotPage::sent()));
     }
 
     /**

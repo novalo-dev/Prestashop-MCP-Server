@@ -947,6 +947,19 @@ everyone, so a page cache changes nothing. A shop updated from before keeps
 its own general sentence and questions on every page
 (`Somcp::keepChatbotWelcome()`, once, from the upgrade script).
 
+The model knows the page a message is written from (`SomcpChatbotPage`), or
+"this one" would name nothing. The page carries its kind and the number of what
+it shows (`shown()`), the same for every visitor; the script sends them with
+`send` and `again`, with the version chosen on a product page since. The number
+comes from a browser: `told()` reads what it stands for again from the shop, for
+who writes, by the rules of the page itself (product and category access, the
+order of the customer alone), and tells nothing of what he may not see. Only
+names of the shop go in the instructions. The words of a search, and the title
+of a page the module does not know (a blog, the page of another module), come
+from the request: they go at the head of the customer's own message
+(`before()`), marked, and are not kept with it. `shop_products` takes that
+`id_product` in place of words, and then reads that product alone.
+
 The page Chatbot is five blocks one under the other: four are one form, so any
 of their **Save** keeps them all, and the fifth is the list of the
 conversations. The texts of the kinds of page nobody touched are not posted: in

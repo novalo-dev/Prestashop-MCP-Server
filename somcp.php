@@ -144,6 +144,7 @@ class Somcp extends Module
         'SomcpAssistantTask',
         'SomcpChatbotCustomization',
         'SomcpChatbotModules',
+        'SomcpChatbotPage',
         'SomcpChatbot',
         'SomcpMailing',
     ];
@@ -1002,7 +1003,9 @@ class Somcp extends Module
             'priority' => 200,
             'server' => 'remote',
         ]);
-        Media::addJsDef(['somcpChatbot' => $this->chatbotConfig($settings, SomcpChatbot::pageKind($page), $this->namesOnPage($controller))]);
+        $kind = SomcpChatbot::pageKind($page);
+        $names = $this->namesOnPage($controller);
+        Media::addJsDef(['somcpChatbot' => $this->chatbotConfig($settings, $kind, $names) + ['page' => SomcpChatbotPage::shown($kind, $names['search'] ?? '')]]);
     }
 
     /**

@@ -519,6 +519,29 @@
     });
   }
 
+  // The page the message is written from: "this one" names nothing without
+  // it. Its number alone, which the shop reads again; the title of a page the
+  // module does not know, a blog or the page of another module.
+  function onPage(params) {
+    var page = config.page;
+    if (!page) {
+      return;
+    }
+    params.page = page.kind;
+    params.page_id = String(page.id);
+    params.page_version = String(page.version);
+    params.page_words = String(page.kind === '' ? document.title : page.words).slice(0, 200);
+  }
+
+  // The version of the product he chose since the page opened. A quick view
+  // of another product says the same: the shop leaves out a version that is
+  // not one of the product of the page.
+  if (config.page && config.page.kind === 'product' && window.prestashop && typeof window.prestashop.on === 'function') {
+    window.prestashop.on('updatedProduct', function (product) {
+      config.page.version = parseInt(product && product.id_product_attribute, 10) || config.page.version;
+    });
+  }
+
   function call(method, params) {
     if (preview) {
       return pretend(params);
@@ -526,6 +549,9 @@
     // The hour the chatbot speaks of is the visitor's own.
     if ((params.action === 'send' || params.action === 'again') && window.somcpChatText && typeof window.somcpChatText.zone === 'function') {
       params.zone = window.somcpChatText.zone();
+    }
+    if (params.action === 'send' || params.action === 'again') {
+      onPage(params);
     }
     if (request > 0 && params.request === undefined) {
       params.request = String(request);

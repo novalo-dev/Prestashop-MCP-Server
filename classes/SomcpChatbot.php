@@ -2457,11 +2457,12 @@ class SomcpChatbot
      *                    not be written in its thread, so the chatbot is all
      *                    the customer has
      * @param string $zone the time zone of the customer, as his browser names it; empty when unknown
+     * @param array{kind: string, id: int, version: int, words: string}|array{} $page the page he writes from, SomcpChatbotPage::sent()
      *
      * @return array{answer?: array{id_message: int, role: string, content: string, products: array<int, array<string, mixed>>, date_add: ?string}, error?: string, team?: true}
      *                                                                                                                                                                           error is limit (a cap reached) or failed
      */
-    public static function answer(array $conversation, bool $alone = false, string $zone = ''): array
+    public static function answer(array $conversation, bool $alone = false, string $zone = '', array $page = []): array
     {
         $settings = self::settings($conversation['id_shop']);
         $provider = SomcpProvider::get($settings['id_provider'], $conversation['id_shop']);
@@ -2536,13 +2537,14 @@ class SomcpChatbot
                 ->setThreadId($threadId)
                 ->setMessageStore($store)
                 ->setAiProvider(SomcpAssistantChat::providerOf($assistant))
-                // The hour last: it changes every minute, and what comes
+                // The page he is on, then the hour last: it changes every minute, and what comes
                 // before it stays the same from one call to the next, which
                 // the providers that cache the start of a prompt bill for less.
                 ->setInstructions(self::instructions($conversation['id_shop'], $conversation['id_lang'], $conversation['id_customer'], $withTeam)
+                    . (($screen = SomcpChatbotPage::told($page, $conversation['id_shop'], $conversation['id_lang'], $conversation['id_customer'])) !== '' ? "\n\n" . $screen : '')
                     . "\n\n" . SomcpClock::told($zone, $conversation['id_shop'], 'the customer'))
                 ->setTools(self::tools($conversation['id_shop'], $conversation['id_lang'], $conversation['id_customer'], $withTeam));
-            $state = $agent->chat(new UserMessage($question));
+            $state = $agent->chat(new UserMessage(SomcpChatbotPage::before($page, $question)));
             // Every segment of the run hands only its own steps: they are
             // counted one by one, so a round of tools is billed once.
             $tokens = SomcpAssistantChat::accountOf($state->getSteps(), $assistant);
@@ -3068,8 +3070,8 @@ class SomcpChatbot
                     'properties' => [
                         'query' => ['type' => 'string', 'description' => 'What to look for, in the language of the shop: a kind of product, a name, a brand, a reference.'],
                         'cheapest_first' => ['type' => 'boolean', 'description' => 'When he asks for the cheapest.'],
+                        'id_product' => ['type' => 'integer', 'description' => 'In place of query, to read that one product: the one of the page he is on, or one this tool gave.'],
                     ],
-                    'required' => ['query'],
                 ]
             );
         }
@@ -3222,7 +3224,7 @@ class SomcpChatbot
                 'id_conversation' => (int) $conversation['id_conversation'],
             ]);
         }
-        $allowed = $name === self::PAGE_TOOL ? ['id_cms'] : ($name === self::DELIVERY_TOOL ? ['cart_amount', 'id_product', 'id_product_attribute', 'quantity', 'country'] : ($name === self::HANDOVER_TOOL ? ['summary', 'email', 'request', 'order'] : ($name === self::PRODUCTS_TOOL ? ['query', 'cheapest_first'] : ($name === self::VOUCHERS_TOOL ? [] : ($name === self::ORDERS_TOOL ? ['reference'] : ($name === self::CART_CHANGE_TOOL ? ['id_product', 'quantity', 'id_product_attribute', 'customization', 'id_customization'] : []))))));
+        $allowed = $name === self::PAGE_TOOL ? ['id_cms'] : ($name === self::DELIVERY_TOOL ? ['cart_amount', 'id_product', 'id_product_attribute', 'quantity', 'country'] : ($name === self::HANDOVER_TOOL ? ['summary', 'email', 'request', 'order'] : ($name === self::PRODUCTS_TOOL ? ['query', 'cheapest_first', 'id_product'] : ($name === self::VOUCHERS_TOOL ? [] : ($name === self::ORDERS_TOOL ? ['reference'] : ($name === self::CART_CHANGE_TOOL ? ['id_product', 'quantity', 'id_product_attribute', 'customization', 'id_customization'] : []))))));
         foreach (array_keys($arguments) as $key) {
             if (!in_array($key, $allowed, true)) {
                 return ['error' => 'Unknown argument.'];
@@ -3241,7 +3243,7 @@ class SomcpChatbot
             } elseif ($name === self::VOUCHERS_TOOL && (self::settings($idShop)['services']['products'] ?? false)) {
                 $answer = ['vouchers' => self::shopVouchers($conversation['id_customer'], $idLang)];
             } elseif ($name === self::PRODUCTS_TOOL && (self::settings($idShop)['services']['products'] ?? false)) {
-                $answer = self::shopProducts((string) ($arguments['query'] ?? ''), $idLang, ($arguments['cheapest_first'] ?? false) === true);
+                $answer = self::shopProducts((string) ($arguments['query'] ?? ''), $idLang, ($arguments['cheapest_first'] ?? false) === true, (int) ($arguments['id_product'] ?? 0));
             } elseif (in_array($name, [self::CART_TOOL, self::CART_CHANGE_TOOL], true) && (self::settings($idShop)['services']['cart'] ?? false)) {
                 // The cart is the one of the request, so of the customer who
                 // writes: there is none to read or change anywhere else.
@@ -3324,7 +3326,7 @@ class SomcpChatbot
      *
      * @return bool
      */
-    private static function showsTo(Product $product): bool
+    public static function showsTo(Product $product): bool
     {
         $customer = Somcp::legacyContext()->customer;
 
@@ -4561,23 +4563,24 @@ class SomcpChatbot
      * @param string $query
      * @param int $idLang
      * @param bool $cheapest among those that fit the words best, the lowest price first
+     * @param int $idOnly the one product to read, in place of a search; 0 to search
      *
      * @return array<string, mixed>
      */
-    private static function shopProducts(string $query, int $idLang, bool $cheapest = false): array
+    private static function shopProducts(string $query, int $idLang, bool $cheapest = false, int $idOnly = 0): array
     {
         $query = trim($query);
-        if (Tools::strlen($query) < 2) {
+        if ($idOnly <= 0 && Tools::strlen($query) < 2) {
             return ['products' => []];
         }
         $context = Somcp::legacyContext();
-        [$rows, $total] = self::productRows($query, $idLang);
+        [$rows, $total] = $idOnly > 0 ? self::productRow($idOnly, $idLang) : self::productRows($query, $idLang);
         // PrestaShop 8 hands rows with their link and their price worked out,
         // PrestaShop 9 the bare rows of the product: each is worked out here,
         // the same way on both.
         $withTax = Product::getTaxCalculationMethod($context->customer instanceof Customer && $context->customer->id ? (int) $context->customer->id : null) !== PS_TAX_EXC;
         $prices = !Configuration::isCatalogMode() && Group::getCurrent()->show_prices && $context->currency instanceof Currency;
-        $rows = self::bestFirst($rows, $query, $idLang, $cheapest && $prices ? $withTax : null);
+        $rows = $idOnly > 0 ? $rows : self::bestFirst($rows, $query, $idLang, $cheapest && $prices ? $withTax : null);
         $settings = self::settings((int) $context->shop->id);
         $chosen = $settings['card_buttons'];
         // Asked for a module too: it may give the alert to a product though
@@ -4744,6 +4747,33 @@ class SomcpChatbot
         }
 
         return $answer;
+    }
+
+    /**
+     * One product by its number, as productRows() gives those of a search:
+     * the one the customer has before him. Its page shows what the search of
+     * the shop may leave out, a product kept out of it or not indexed yet,
+     * so only what decides that page is asked here.
+     *
+     * @param int $idProduct
+     * @param int $idLang
+     *
+     * @return array{0: array<int, array<string, mixed>>, 1: int}
+     */
+    private static function productRow(int $idProduct, int $idLang): array
+    {
+        if (!self::showsTo(new Product($idProduct))) {
+            return [[], 0];
+        }
+        $row = Db::getInstance()->getRow(
+            'SELECT p.*, product_shop.*, pl.`name`, pl.`link_rewrite`, pl.`description_short`
+             FROM `' . _DB_PREFIX_ . 'product` p
+             ' . Shop::addSqlAssociation('product', 'p') . '
+             INNER JOIN `' . _DB_PREFIX_ . 'product_lang` pl ON pl.`id_product` = p.`id_product` AND pl.`id_lang` = ' . (int) $idLang . Shop::addSqlRestrictionOnLang('pl') . '
+             WHERE p.`id_product` = ' . (int) $idProduct
+        );
+
+        return is_array($row) && $row !== [] ? [[$row], 1] : [[], 0];
     }
 
     /**

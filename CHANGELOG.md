@@ -62,6 +62,7 @@ are:
 
 ### Fixed
 
+- **The chatbot did not know which page your customer was on.** Asked for more about "this PC" on the page of that PC, it asked him for its name. It now knows the product, with the version chosen on its page, the category, the brand, the supplier, the page of information, the search, the cart or the order he has before him, and follows him when he changes page. A product or an order he may not see is never named to him.
 - **On a phone, the keyboard pushed the chat off the screen.** On an iPhone, its top went out of sight and the page of your shop showed between the chat and the keyboard. The chat now fills what the keyboard leaves, the page behind stays still, and your customer finds it where he was when he closes the chat.
 - **The built-in assistant no longer lets you send a message twice after a cut in the connection.** When only the reply was lost, the assistant had your message and went on with it, but the chat gave it back to you as if it had failed. The chat now asks the shop first, and shows the answer.
 - **A product in several versions went in the cart in the one its page opens on.** When all its versions had the same price, Add to cart on a card of the chat said nothing of it. The customer now chooses first, and the chatbot asks him when he orders in words.

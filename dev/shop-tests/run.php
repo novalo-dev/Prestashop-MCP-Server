@@ -15487,7 +15487,7 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
             $mismatch[] = 'a question answers ' . json_encode($answered);
         }
         SomcpChatbot::addMessage($idAnswerChat, 'customer', 'Is the mug in stock?');
-        $answered = $answerChat !== null ? SomcpChatbot::answer($answerChat, false, 'Asia/Tokyo') : [];
+        $answered = $answerChat !== null ? SomcpChatbot::answer($answerChat, false, 'Asia/Tokyo', ['kind' => '', 'id' => 0, 'version' => 0, 'words' => 'Our blog']) : [];
         if (($answered['answer']['content'] ?? '') !== 'Yes, in stock.') {
             $mismatch[] = 'a second question answers ' . json_encode($answered);
         }
@@ -15496,7 +15496,7 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
         $texts = array_map(static function ($message): string {
             return (string) $message->getContent();
         }, $sent);
-        if (array_slice($texts, -3) !== ['Hello', 'Welcome to the shop.', 'Is the mug in stock?']) {
+        if (array_slice($texts, -3) !== ['Hello', 'Welcome to the shop.', "[On his screen: Our blog]\n\nIs the mug in stock?"]) {
             $mismatch[] = 'the model of the second question read ' . json_encode($texts);
         }
         $prompt = $model->getRecorded()[1]->systemPrompt ?? null;
@@ -15506,6 +15506,13 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
         }
         if (strpos($system, (new DateTimeImmutable('now', new DateTimeZone('Asia/Tokyo')))->format('Y-m-d H:')) === false || strpos($system, '(Asia/Tokyo) for the customer') === false) {
             $mismatch[] = 'the model was not told the hour of the customer: ' . substr($system, -300);
+        }
+        // The page he writes from: told to the model, kept nowhere.
+        if (strpos($system, 'the title of the page he is on') === false || strpos($system, 'Our blog') !== false) {
+            $mismatch[] = 'the model was not told what the words of a screen are, or read them as the shop: ' . substr($system, -600);
+        }
+        if ((int) Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'somcp_chatbot_message` WHERE `id_conversation` = ' . (int) $idAnswerChat . " AND `content` LIKE '%On his screen%'") !== 0) {
+            $mismatch[] = 'the page of the customer is kept with his message';
         }
         $tokensOf = Db::getInstance()->executeS('SELECT `role`, `tokens` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_message` WHERE `id_conversation` = '
             . (int) $idAnswerChat . ' ORDER BY `id_message`');

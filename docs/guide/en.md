@@ -16,7 +16,7 @@ subtitle: Connect Claude, ChatGPT and other AI assistants to your PrestaShop sho
 
 ## Installation <a id="installation"></a>
 
-![Uploading the module](images/01-upload.png)
+![Uploading the module](images/en/01-upload.png)
 
 ### Step 1 - Upload the module
 
@@ -26,13 +26,13 @@ subtitle: Connect Claude, ChatGPT and other AI assistants to your PrestaShop sho
 
 **Configure**. The settings are in **Shop Parameters > MCP server**, which opens on one card per page: click a card ① to open its page. At the top of each page, **Menu** goes back to the cards and the icons go straight to another page. The same **Menu** button is at the bottom.
 
-![Shop Parameters > MCP server](images/19-cards.png)
+![Shop Parameters > MCP server](images/en/19-cards.png)
 
 To update later, upload the new zip the same way. Settings are kept.
 
 ## Configuration <a id="configuration"></a>
 
-![Shop Parameters > MCP server > Configuration](images/02-config.png)
+![Shop Parameters > MCP server > Configuration](images/en/02-config.png)
 
 ### Step 1 - Enable the server
 
@@ -52,7 +52,7 @@ Turning it off cuts every connected assistant at once.
 - warning: assistants still work, read the message
 - cross: no assistant can connect, the message says how to fix it
 
-![The Sign-in page line while the consent page is off](images/03-diag-off.png)
+![The Sign-in page line while the consent page is off](images/en/03-diag-off.png)
 
 The **Sign-in page** line ① shows a warning while the consent page is off. That is the default. **Go to the setting** ② opens it.
 
@@ -82,7 +82,7 @@ Each box is for its own setting: the others go on following the level above. Emp
 
 ## Who may connect <a id="access"></a>
 
-![Shop Parameters > MCP server > Connected assistants > Settings](images/04-access.png)
+![Shop Parameters > MCP server > Connected assistants > Settings](images/en/04-access.png)
 
 | Setting | Path | What to do |
 |---|---|---|
@@ -97,7 +97,7 @@ Leave the other settings as they are.
 
 The page shows a card for each module that publishes tools, then for each one that publishes prompts. **Manage tools** (or **Manage prompts**) on a card opens that module's list in a window, with its search and its own **Save** button.
 
-![Shop Parameters > MCP server > Tools and prompts](images/05-tools.png)
+![Shop Parameters > MCP server > Tools and prompts](images/en/05-tools.png)
 
 | Item | Path | What it does |
 |---|---|---|
@@ -118,7 +118,7 @@ The tools and prompts of another module are only offered once you have searched 
 
 ### Compact mode <a id="compact"></a>
 
-![Tools and prompts > Settings > Compact list of tools](images/06-compact.png)
+![Tools and prompts > Settings > Compact list of tools](images/en/06-compact.png)
 
 | Item | Path | What it does |
 |---|---|---|
@@ -153,13 +153,13 @@ After a change, refresh the tools of the connection in ChatGPT's settings. The b
 
 Every change an assistant makes is a line of the log, with an eye at the end.
 
-![Shop Parameters > MCP server > Security log](images/20-log.png)
+![Shop Parameters > MCP server > Security log](images/en/20-log.png)
 
 1. Click the **eye** of a line.
 2. Read what changed: the object, the field, its value **Before** and **After**.
 3. Click **Undo** to take the call back, with every change it made.
 
-![The window of a call](images/21-call.png)
+![The window of a call](images/en/21-call.png)
 
 | Column | What it says |
 |---|---|
@@ -177,7 +177,7 @@ Everything a tool changes can be undone: a setting, an order with its lines and 
 
 Some lines say **Stays**: an e-mail that left, a line of the log. Undoing the call takes back everything else and leaves them.
 
-![A call that sent an e-mail: the message is undone, the e-mail stays](images/22-call-stays.png)
+![A call that sent an e-mail: the message is undone, the e-mail stays](images/en/22-call-stays.png)
 
 A file is shown by its path and its size: a logo, a picture, `robots.txt`.
 
@@ -203,7 +203,7 @@ You can also ask your assistant: *"What did you change today?"*, *"Undo the last
 
 An assistant gets the rights of the employee who connected it. Nothing more.
 
-![Team > Permissions](images/access-permissions.png)
+![Team > Permissions](images/en/access-permissions.png)
 
 **Team > Permissions** > the profile ① > tick what it may do ②.
 
@@ -236,7 +236,7 @@ Paste the address from **Configuration > Address to give to your assistant**. Wh
 
 ### Step 2 - Sign in
 
-![The sign-in page](images/08-signin.png)
+![The sign-in page](images/en/08-signin.png)
 
 Check **Answers will be sent to** first: it must be your assistant (`claude.ai`, `chatgpt.com`...).
 
@@ -247,9 +247,9 @@ E-mail ①, password ②, **I'm not a robot** ③, **Sign in** ④.
 
 ### Step 3 - Type the code
 
-![The e-mail](images/10-mail-code.png)
+![The e-mail](images/en/10-mail-code.png)
 
-![The code page](images/09-code.png)
+![The code page](images/en/09-code.png)
 
 Code from the e-mail ①, **Verify** ②. No e-mail: check the spam, then **Send a new code** ③ (after 30 s, then 45 s, 3 codes max).
 
@@ -258,13 +258,13 @@ Code from the e-mail ①, **Verify** ②. No e-mail: check the spam, then **Send
 
 ### Step 4 - Allow
 
-![The consent page](images/11-consent.png)
+![The consent page](images/en/11-consent.png)
 
 Check the address ①, read the permissions ②, **Allow the connection** ③.
 
 An e-mail confirms the connection:
 
-![The e-mail sent for each connection](images/12-mail-new.png)
+![The e-mail sent for each connection](images/en/12-mail-new.png)
 
 ### Step 5 - Close the page again
 
@@ -276,7 +276,7 @@ The companies whose AI you use, or the AI of your own computer. Each one is
 added once: the built-in assistant, the chatbot and the memory then choose
 among them, each on its own page, without depending on one another.
 
-![Shop Parameters > MCP server > AI providers](images/28-providers.png)
+![Shop Parameters > MCP server > AI providers](images/en/28-providers.png)
 
 | Item | Path | What to do |
 |---|---|---|
@@ -312,7 +312,7 @@ Where to get an API key:
 
 A chat at the top right of every back office page.
 
-![The built-in assistant](images/chat.png)
+![The built-in assistant](images/en/chat.png)
 
 **Assistant** ①, pick the shop ②, type your question and send ③.
 
@@ -336,7 +336,7 @@ A super administrator can ask the assistant to read the settings of the
 module, those of the page **Chatbot** included, and to change them, each
 change after his approval.
 
-![Shop Parameters > MCP server > Built-in assistant](images/16-builtin.png)
+![Shop Parameters > MCP server > Built-in assistant](images/en/16-builtin.png)
 
 | Item | Path | What to do |
 |---|---|---|
@@ -391,11 +391,11 @@ A chat on your shop that answers your customers. It has its own provider, its
 own model and its own limits: the built-in assistant of your employees changes
 nothing to it.
 
-![The chat on the shop](images/25-chatbot-shop.png)
+![The chat on the shop](images/en/25-chatbot-shop.png)
 
 ### Step 1 - Turn it on
 
-![Shop Parameters > MCP server > Chatbot](images/23-chatbot.png)
+![Shop Parameters > MCP server > Chatbot](images/en/23-chatbot.png)
 
 | Item | Path | What to do |
 |---|---|---|
@@ -405,7 +405,7 @@ nothing to it.
 
 #### Its instructions <a id="chatbot-instructions"></a>
 
-![Shop Parameters > MCP server > Chatbot > Instructions > Edit](images/26-chatbot-instructions.png)
+![Shop Parameters > MCP server > Chatbot > Instructions > Edit](images/en/26-chatbot-instructions.png)
 
 | Block | What to write |
 |---|---|
@@ -451,11 +451,11 @@ None ticked: a card only opens the product. A button that would do nothing for a
 
 A product with **Customization** fields asks for them on its card when the customer orders it: his text, or his picture. He can also say the text in the conversation. With more than 6 fields, it is filled in on its page.
 
-![A product in the chat: the version chosen, then a text to print](images/31-chatbot-card.png)
+![A product in the chat: the version chosen, then a text to print](images/en/31-chatbot-card.png)
 
 ### Step 3 - Give it your look
 
-![Shop Parameters > MCP server > Chatbot > Appearance](images/24-chatbot-look.png)
+![Shop Parameters > MCP server > Chatbot > Appearance](images/en/24-chatbot-look.png)
 
 **Chatbot > Appearance** shows three models: **Apply** puts one on your shop, **Edit** opens its settings with the chat beside them. A new chatbot starts as the **Pill**.
 
@@ -472,7 +472,7 @@ The chat beside the fields shows what you type at once. Each text has the list o
 
 ### Step 4 - Welcome your customers on each page
 
-![Shop Parameters > MCP server > Chatbot > Welcome and questions](images/29-chatbot-welcome.png)
+![Shop Parameters > MCP server > Chatbot > Welcome and questions](images/en/29-chatbot-welcome.png)
 
 A customer who opens the chat on a product has other questions than one who looks at his cart. Each page has its own title, its own sentence and up to four questions, already written in the languages of the module.
 
@@ -528,7 +528,7 @@ your contact page.
 
 **Chatbot > Conversations** lists the 100 most recent, with their tokens. The eye of a line opens one, **See the thread** opens its thread in Customer Service: the message there is a summary, and **See the conversation with the chatbot** shows the whole as the customer saw it.
 
-![A conversation, with an answer written again](images/27-chatbot-conversation.png)
+![A conversation, with an answer written again](images/en/27-chatbot-conversation.png)
 
 An answer that was written again shows both: what your customer read, and the first answer. He never sees that one.
 
@@ -541,7 +541,7 @@ A request about an order of a signed-in customer is filed on that order: you fin
 
 #### One request or several <a id="chatbot-requests"></a>
 
-![Shop Parameters > MCP server > Chatbot > Limits and team](images/30-chatbot-customers.png)
+![Shop Parameters > MCP server > Chatbot > Limits and team](images/en/30-chatbot-customers.png)
 
 **Chatbot > Limits and team > Customers > Edit > Several requests** decides it for each customer group ①:
 
@@ -591,11 +591,11 @@ With PrestaShop's own MCP server module (`ps_mcp_server`) installed, the tools a
 | O'So MCP Server missing from PrestaShop's MCP server | That module's **Developer options**: run the discovery again |
 | PrestaShop's MCP server: "No back office account is chosen" | **Connected assistants > Settings > Account for PrestaShop's MCP server**: pick an active account |
 
-![After too many attempts](images/18-blocked.png)
+![After too many attempts](images/en/18-blocked.png)
 
 ## Updates and support <a id="support"></a>
 
-![Shop Parameters > MCP server > Help and updates](images/17-help.png)
+![Shop Parameters > MCP server > Help and updates](images/en/17-help.png)
 
 | Item | Path | What to do |
 |---|---|---|

@@ -1146,6 +1146,10 @@ T = {
  "Détail",
  "Detalle",
  "Detail"),
+"1 change, undone": (
+ "1 modification, annulée",
+ "1 cambio, deshecho",
+ "1 Änderung, rückgängig gemacht"),
 "%count% changes, undone": (
  "%count% modifications, annulées",
  "%count% cambios, deshechos",

@@ -1442,6 +1442,11 @@
       <source>Detail</source>
       <target>Détail</target>
     </trans-unit>
+    <!-- 1 change, undone -->
+    <trans-unit id="00763a738d9bfe26450ea619ca212843" resname="1 change, undone">
+      <source>1 change, undone</source>
+      <target>1 modification, annulée</target>
+    </trans-unit>
     <!-- %count% changes, undone -->
     <trans-unit id="3034ee84009dd0936cfb609543aa0f3f" resname="%count% changes, undone">
       <source>%count% changes, undone</source>

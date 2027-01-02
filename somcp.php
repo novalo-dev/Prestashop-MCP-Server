@@ -3279,9 +3279,7 @@ class Somcp extends Module
                 'outcome' => (string) $call['outcome'] === SomcpHistory::OUTCOME_ERROR
                     ? SomcpLogger::OUTCOME_FAILURE
                     : SomcpLogger::OUTCOME_SUCCESS,
-                'message' => $undone
-                    ? $this->trans('%count% changes, undone', ['%count%' => $changes], 'Modules.Somcp.Admin')
-                    : $this->trans('%count% changes', ['%count%' => $changes], 'Modules.Somcp.Admin'),
+                'message' => $this->countedChanges($changes, $undone),
                 // The line only opens the window of the call: what can be
                 // done with it is there, beside what it changed.
                 'preview_url' => $this->paneUrl('log', ['somcp_call' => (int) $call['id_call']]),
@@ -3604,6 +3602,24 @@ class Somcp extends Module
     private function selfUrl(array $extra = []): string
     {
         return $this->paneUrl($this->settingsPane, $extra);
+    }
+
+    /**
+     * The detail of a call in the Security log: how many changes it made.
+     * One change has its own sentence: "1 changes" read wrong in every
+     * language of the module.
+     */
+    private function countedChanges(int $changes, bool $undone): string
+    {
+        if ($changes === 1) {
+            return $undone
+                ? $this->trans('1 change, undone', [], 'Modules.Somcp.Admin')
+                : $this->trans('1 change', [], 'Modules.Somcp.Admin');
+        }
+
+        return $undone
+            ? $this->trans('%count% changes, undone', ['%count%' => $changes], 'Modules.Somcp.Admin')
+            : $this->trans('%count% changes', ['%count%' => $changes], 'Modules.Somcp.Admin');
     }
 
     /**

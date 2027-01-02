@@ -21,10 +21,16 @@
 // php-dev-tools turned this rule off after its last release (v5), and its
 // Config returns a fixed rule list, so the rule is turned off in a subclass
 // until the next release ships it.
+// The rules of @Symfony follow php-cs-fixer, which now writes exit() for exit.
+// The module keeps exit, as PrestaShop does: it is the guard the Addons
+// validator asks for, and the upgrade files already published carry it.
 $config = new class extends PrestaShop\CodingStandards\CsFixer\Config {
     public function getRules(): array
     {
-        return array_merge(parent::getRules(), ['blank_line_after_opening_tag' => false]);
+        return array_merge(parent::getRules(), [
+            'blank_line_after_opening_tag' => false,
+            'exit_parentheses' => false,
+        ]);
     }
 };
 

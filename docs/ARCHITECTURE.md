@@ -916,8 +916,6 @@ that is offline is not one of them: it comes back by itself. Nothing of the
 built-in assistant is read: switched off or at its cap, it changes nothing to
 the chat of the customers.
 
-
-
 The texts of the look - the welcome, the questions, the words of the button of
 each model - are kept once per language, by `id_lang`, in the JSON of
 `SOMCP_CHATBOT_DESIGN` (`SomcpChatbot::kept()`). `design()` reads them in one
@@ -1053,8 +1051,9 @@ action `again` of the address, which answers the last message of the
 customer the conversation already keeps and writes none.
 
 What the chatbot may look up is a list of services (`SomcpChatbot::SERVICES`),
-each a switch of the page: `pages`, the pages of the shop and its contact
-details, and `products`, the catalogue. `shop_products` searches as the
+each a switch of the page: `pages`, the pages of the shop, its contact
+details, its stores and its carriers, `products`, the catalogue, `orders` and
+`cart`, both below. `shop_products` searches as the
 search of the shop does (`Search::find()`), in the context of the request,
 so for the groups and the prices of the customer who asks; the link, the
 price and the picture of each product are worked out here, the same way on
@@ -1274,12 +1273,13 @@ is kept in `original`, read by `originals()` for the windows of the back office
 and never by `messages()`, which answers the customer.
 
 While **Shop pages and contact details** is on (`pages` in
-`SomcpChatbot::SERVICES`), the model is offered three tools of the chatbot's
+`SomcpChatbot::SERVICES`), the model is offered four tools of the chatbot's
 own (`SomcpChatbot::tools()`), read only and never a tool of
 `SomcpToolRegistry`: `shop_pages` (the active CMS pages of the shop, each with its address),
 `shop_page` (one of them through `SomcpToolGetCmsPage::cmsPage()`, its text
-without markup) and `shop_contact` (the filled fields of
-`SomcpToolGetContactDetails::details()` and the link of the contact page),
+without markup), `shop_contact` (the filled fields of
+`SomcpToolGetContactDetails::details()`, the link of the contact page and the
+stores) and `shop_delivery` (the carriers, described above),
 in the language of the conversation, falling back to the shop's default.
 They are `FrontendTool`s: `answer()` runs each call with
 `SomcpChatbot::execute()` and hands the results back in the same request, at
@@ -1355,8 +1355,10 @@ the thread is drawn for an employee who may view **Customer Service**, and
 only while the thread exists.
 
 Uninstalling removes the tables, the hidden back office tabs, the settings, the
-deposit folder, and the three hooks somcp declared, unless another module is
-still attached to one of them.
+deposit folder, and the six hooks somcp declared - two for the tools and the
+prompts of other modules, four for the chat of the shop
+(`Somcp::declareToolHook()`) -, each unless another module is still attached
+to it.
 
 Updating in place plays the files of `upgrade/` newer than the version the
 shop holds. They reuse what the install runs (`installDatabase()`, which adds

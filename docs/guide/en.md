@@ -578,6 +578,63 @@ With PrestaShop's own MCP server module (`ps_mcp_server`) installed, the tools a
 > [!NOTE]
 > Install the two modules in any order: that module finds O'So MCP Server either way. If O'So MCP Server is missing from its **Modules & features** page, run the discovery again from its **Developer options** page.
 
+## For a developer <a id="developer"></a>
+
+Another module can publish its own tools and prompts through O'So MCP Server, and add to the chatbot of the shop. It keeps its own logic: O'So MCP Server takes care of the protocol, the connection, the consent page, the rights, the log and your switches.
+
+There are two ways, and a module uses one: a module subscribed to the hooks below is read by its hooks alone. In both, the module names no class of O'So MCP Server. The whole contract, with a working example of each way, is in [Extending somcp from your own module](https://github.com/novalo-dev/Prestashop-MCP-Server/blob/main/docs/EXTENDING.md).
+
+### With PHP attributes <a id="attributes"></a>
+
+A module that answers `isMcpCompliant()` and marks public methods of its `src/` folder with `#[PsMcpTool]` or `#[PsMcpPrompt]` has nothing to add. These are the attributes of PrestaShop's own MCP server: the same declaration serves both servers, from PrestaShop 8.2.
+
+    #[PsMcpTool(
+        name: 'count_orders_by_status',
+        title: 'Count orders by status',
+        description: 'Count the orders of the shop that have a given status.',
+        annotations: new PsMcpToolAnnotations(readOnlyHint: true),
+        meta: [
+            'mcp/permission' => ['view', 'AdminOrders'],
+            'mcp/scopes' => ['orders.read' => 'Count the orders of this shop by status'],
+            'mcp/domain' => 'Modules.Mymodule.Admin',
+        ]
+    )]
+    public function countOrdersByStatus(int $statusId): string
+
+The tool is published under the name of the module folder, a dash, then its own name: `mymodule-count_orders_by_status`. What the attribute has no place for goes in its `meta`:
+
+| `meta` key | On | What it says |
+|---|---|---|
+| `mcp/permission` | Tool, prompt | The right of the back office the tool asks for: `['edit', 'AdminOrders']`. Without it, a right on the Modules page |
+| `mcp/scopes` | Tool, prompt | The permissions shown on the consent page, as name to label |
+| `mcp/files` | Tool | `true` when the tool takes a file |
+| `mcp/domain` | Tool, prompt | The translation domain of its texts, such as `Modules.Mymodule.Admin` |
+| `mcp/tools` | Prompt | The tools the prompt uses |
+| `mcp/icon` | Prompt | Its icon |
+
+`readOnlyHint: true` marks a tool that only reads, `openWorldHint: true` one that reaches a service outside the shop.
+
+### With hooks <a id="hooks"></a>
+
+The module registers the hooks it needs at install, and each method returns a plain array. Nothing is called when O'So MCP Server is not installed, and the install order does not matter.
+
+| Hook | What the module returns |
+|---|---|
+| `actionSomcpRegisterTools` | Its tools, and the permissions they ask for: `['scopes' => [...], 'tools' => [...]]` |
+| `actionSomcpRegisterPrompts` | Its prompts: `['prompts' => [...]]` |
+| `actionSomcpChatbotTools` | Tools for the chatbot of the shop. Any visitor can make it call them: give it only what a visitor may do on your own pages |
+| `actionSomcpChatbotCardButtons` | The buttons of a product in the chat, for a booking, a subscription or a quote |
+| `actionSomcpChatbotCardBlocks` | Blocks on the card of a product: a text, a list or a form, as data, never as markup |
+| `actionSomcpChatbotCardSubmit` | Receives the form of a block, once its values were checked |
+
+The methods of the two first hooks must be declared `: array` and return the array: a method that returns nothing publishes nothing.
+
+### Check your module <a id="developer-check"></a>
+
+1. Click **Find compatible modules** in **Tools and prompts > Settings**: your module is named and has its card, and **Manage tools** lists its tools.
+2. Read the **Security log**: no line `tool_declaration_refused`, `prompt_declaration_refused`, `tool_schema_refused` or `tool_result_refused` names your module.
+3. Start a new conversation in your assistant: your tools are listed, and your prompts are in its menu.
+
 ## Troubleshooting <a id="troubleshooting"></a>
 
 | Problem | Fix |

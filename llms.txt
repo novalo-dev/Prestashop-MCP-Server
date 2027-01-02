@@ -58,6 +58,7 @@ Key facts:
 - [Built-in assistant](https://github.com/novalo-dev/Prestashop-MCP-Server/blob/main/docs/guide/en.md#builtin): the back office chat, its models, monthly cap, the team of agents and the scheduled tasks
 - [Chatbot](https://github.com/novalo-dev/Prestashop-MCP-Server/blob/main/docs/guide/en.md#chatbot): the chat bubble of the storefront: its provider and model, what it may do, look, customer groups, limits of tokens, where its messages go and its conversations
 - [PrestaShop's MCP server](https://github.com/novalo-dev/Prestashop-MCP-Server/blob/main/docs/guide/en.md#official): the tools and prompts of this module offered through PrestaShop's own MCP server module
+- [For a developer](https://github.com/novalo-dev/Prestashop-MCP-Server/blob/main/docs/guide/en.md#developer): how another module publishes tools and prompts through this one, with the PHP attributes of PrestaShop's MCP server or with the six hooks, and how to check the result
 - [Troubleshooting](https://github.com/novalo-dev/Prestashop-MCP-Server/blob/main/docs/guide/en.md#troubleshooting): common errors and their fixes
 - [Updates and support](https://github.com/novalo-dev/Prestashop-MCP-Server/blob/main/docs/guide/en.md#support): update checks, and Need help?: where to report a problem and what to put in the message
 

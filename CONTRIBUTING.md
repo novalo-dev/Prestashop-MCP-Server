@@ -118,7 +118,9 @@ Found a vulnerability? Please do not open an issue: see [SECURITY.md](SECURITY.m
 - [docs/guide/en.md](docs/guide/en.md): the guide of the module for
   merchants - requirements, installation, configuration, connecting an
   assistant and the built-in assistant. The PDF a release carries is built
-  from it (`dev/guide/build.py`).
+  from it (`dev/guide/build.py`). [docs/guide/fr.md](docs/guide/fr.md) is the
+  same guide in French, with the labels of the French catalogue and the
+  pictures of `docs/guide/images/fr/`: a change to one is made in the other.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how a request travels through
   the module, OAuth, MCP, multistore, data.
 - [docs/EXTENDING.md](docs/EXTENDING.md): publish tools and prompts from your

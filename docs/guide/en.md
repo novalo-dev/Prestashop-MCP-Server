@@ -433,6 +433,8 @@ An answer is written again once at most. When the new one is much longer, or cha
 | **Read the cart and change it when the customer asks** | It says what the cart holds, adds, changes or takes out a product. It cannot pay or order |
 | **Read the orders of a signed-in customer** | A customer who is signed in asks where his order is. Off until you turn it on: what it reads is sent to the provider you chose |
 
+The chatbot knows the page your customer writes from. On the page of a product, he can ask *is this one in stock?* without naming it. A product or an order he may not see is never named to him.
+
 **Chatbot > Buttons of a product card**: tick the buttons you want, put them in your order with the arrows, then **Save**. Until you choose, a card has **Order** and **Add to cart**.
 
 | Button | What it does |

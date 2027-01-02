@@ -95,7 +95,8 @@ word and, once you allow it, tells a signed-in customer where his order is.
 The customer chooses his size, his colour or any other version on the card
 itself, and the price, the picture and the buttons follow his choice. A product
 made for him, with a text to engrave or a picture to print, goes in the cart
-from the chat too.
+from the chat too. It knows the page he writes from: "is this one in stock?" on
+the page of a product needs no name.
 You choose the buttons of each product card and their order, its look among three models, its face among four drawings, the logo of
 its provider or a picture of your own, the model that answers among those of its
 provider and the customer groups that get it. Each kind of page - home,

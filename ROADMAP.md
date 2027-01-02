@@ -173,7 +173,8 @@ chooses the version on the card, fills in there what a product made for him
 asks, and another module can add blocks and a form to it, or give the chatbot
 tools of its own. It reads and
 changes the cart at the customer's word and, once the merchant allows it,
-reads the orders of a signed-in customer. What a visitor wrote follows him into
+reads the orders of a signed-in customer. It knows the page the customer writes
+from, so "this one" names the product before him. What a visitor wrote follows him into
 his account, and the merchant decides by customer group whether a customer may
 have several requests at a time. The merchant chooses its look among three models, its face,
 the model that answers, its welcome and questions in each language on each kind

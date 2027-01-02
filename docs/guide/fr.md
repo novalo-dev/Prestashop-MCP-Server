@@ -419,7 +419,7 @@ Le chatbot connaît la page d'où votre client écrit. Sur la page d'un produit,
 | **Ajouter au panier** | Met le produit dans le panier, le client reste sur la page |
 | **Voir le produit** | Ouvre la page du produit |
 | **Poser une question** | Interroge le chatbot sur ce produit |
-| **Me prévenir du retour** | Ouvre la page d'un produit en rupture, où le client laisse son e-mail. Demande le module **Alertes e-mail** |
+| **Me prévenir du retour** | Ouvre la page d'un produit en rupture, où le client laisse son e-mail. Demande le module **Alertes par e-mail** |
 
 Aucun coché : une carte ouvre seulement le produit. Un bouton qui ne ferait rien pour un produit est retiré de sa carte. Un autre module peut donner à un produit son propre bouton, ses textes ou son formulaire, comme **Demander un devis**.
 

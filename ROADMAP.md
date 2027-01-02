@@ -104,7 +104,9 @@ merchant does it:
   created and deleted, the groups given by default to visitors, guests and new customers, and the
   social titles, and the settings of the shop's search are read and changed,
   blacklisted words included, and its index is built again, whole or for the
-  products missing from it, and the merchandise return options are read and changed,
+  products missing from it; next come the aliases, the other words that bring
+  the products of a search term, read, created, changed and deleted, and the
+  tags of the products, read, changed and deleted; the merchandise return options are read and changed,
   and the return requests customers send are listed, read, moved from
   one status to the next and their products taken out, with their Returns
   form handed over; the invoice options of **Orders > Invoices** are read and

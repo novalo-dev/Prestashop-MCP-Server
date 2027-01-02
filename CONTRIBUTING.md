@@ -692,7 +692,10 @@ Every three days, the **Dependencies** workflow opens an issue, labelled
 - a newer ALTCHA widget on npm, or an advisory on the one in
   `views/js/altcha/`, which Composer neither updates nor audits;
 - a revision of the MCP specification newer than `SomcpProtocol::LATEST`;
-- a stable PrestaShop 8 or 9 release missing from the Integration matrix.
+- the first stable release of the official PHP SDK of MCP (`mcp/sdk`);
+- a stable PrestaShop 8 or 9 release missing from the Integration matrix;
+- a module shipped with PrestaShop that published a version above the `tested`
+  one of `SomcpNativeModules`.
 
 ## Security
 

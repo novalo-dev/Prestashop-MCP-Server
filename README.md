@@ -24,7 +24,7 @@
 
 Free and open source - PrestaShop 8.0 to 9.x - English, French, Spanish, German
 
-[**Download the latest version**](https://github.com/novalo-dev/Prestashop-MCP-Server/releases/latest) · [Documentation](docs/guide/en.md) · [Ask a question](https://github.com/novalo-dev/Prestashop-MCP-Server/issues)
+[**Download the latest version**](https://github.com/novalo-dev/Prestashop-MCP-Server/releases/latest) · [Documentation](docs/guide/en.md) ([Français](docs/guide/fr.md), [Español](docs/guide/es.md), [Deutsch](docs/guide/de.md)) · [Ask a question](https://github.com/novalo-dev/Prestashop-MCP-Server/issues)
 
 </div>
 
@@ -1061,7 +1061,10 @@ message before it is sent.
 
 - **Documentation:** the [guide](docs/guide/en.md)
   covers requirements, installation, settings, each assistant and the built-in
-  assistant. The same guide comes as a PDF, `readme_en.pdf`, with every
+  assistant. It is also in [French](docs/guide/fr.md),
+  [Spanish](docs/guide/es.md) and [German](docs/guide/de.md). The same guide
+  comes as a PDF in each language, `readme_en.pdf`, `readme_fr.pdf`,
+  `readme_es.pdf` and `readme_de.pdf`, with every
   [release](https://github.com/novalo-dev/Prestashop-MCP-Server/releases/latest).
 - **A bug or an idea:** open an [issue](https://github.com/novalo-dev/Prestashop-MCP-Server/issues).
 - **Installation, setup or a tool made for your shop:** [Novalo](https://novalo.fr).

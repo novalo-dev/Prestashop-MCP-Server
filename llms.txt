@@ -61,6 +61,7 @@ Key facts:
 - [For a developer](https://github.com/novalo-dev/Prestashop-MCP-Server/blob/main/docs/guide/en.md#developer): how another module publishes tools and prompts through this one, with the PHP attributes of PrestaShop's MCP server or with the six hooks, and how to check the result
 - [Troubleshooting](https://github.com/novalo-dev/Prestashop-MCP-Server/blob/main/docs/guide/en.md#troubleshooting): common errors and their fixes
 - [Updates and support](https://github.com/novalo-dev/Prestashop-MCP-Server/blob/main/docs/guide/en.md#support): update checks, and Need help?: where to report a problem and what to put in the message
+- [The guide in French](https://github.com/novalo-dev/Prestashop-MCP-Server/blob/main/docs/guide/fr.md), [in Spanish](https://github.com/novalo-dev/Prestashop-MCP-Server/blob/main/docs/guide/es.md) and [in German](https://github.com/novalo-dev/Prestashop-MCP-Server/blob/main/docs/guide/de.md): the same chapters, with the labels and the pictures of a back office in each language
 
 ## Reference
 

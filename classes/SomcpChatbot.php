@@ -119,7 +119,7 @@ class SomcpChatbot
      * The faces that are the mark of a provider rather than a drawing of the
      * module, by the name SomcpProvider gives each provider: there for a
      * merchant who wants his chat to wear the identity of the assistant that
-     * answers. Never chosen by the module: the first face stays the robot.
+     * answers. Never chosen by the module: the first face stays the dots.
      */
     public const LOGOS = ['anthropic', 'openai', 'gemini', 'mistral', 'deepseek', 'xai', 'cohere'];
 
